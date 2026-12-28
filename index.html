@@ -302,6 +302,17 @@
   .seg{display:inline-flex;flex-wrap:wrap;justify-content:center;border:1.5px solid rgba(255,255,255,.55);border-radius:22px;overflow:hidden;background:rgba(5,6,14,.7)}
   .seg button{cursor:pointer;font-family:inherit;font-weight:900;font-size:12.5px;letter-spacing:.05em;padding:10px 14px;min-height:42px;border:0;background:transparent;color:#fff}
   .seg button.on{background:#fff;color:#14162c}
+
+  /* controle USB / joystick (DualShock PS2 via adaptador) */
+  .pad-status{flex-basis:100%;text-align:center;font-size:13px;font-weight:800;line-height:1.5}
+  .pad-status.ok{color:#8dffb0}
+  .pad-grid{flex-basis:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px}
+  .pad-bind{display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;font-family:inherit;color:#fff;background:rgba(5,6,14,.75);border:1.5px solid rgba(255,255,255,.35);border-radius:11px;padding:9px 11px;font-size:12px;font-weight:900;letter-spacing:.04em;text-align:left}
+  .pad-bind:hover{border-color:#fff}
+  .pad-bind .pad-key{flex:none;background:#fff;color:#14162c;border-radius:7px;padding:3px 8px;font-size:11.5px}
+  .pad-bind.listening{border-color:#ffb03a;box-shadow:0 0 0 2px rgba(255,176,58,.8)}
+  .pad-bind.listening .pad-key{background:#ffb03a}
+  .pad-reset{cursor:pointer;font-family:inherit;font-weight:900;font-size:12px;letter-spacing:.06em;padding:9px 14px;border-radius:20px;border:1.5px solid rgba(255,255,255,.55);background:transparent;color:#fff}
   .pause-setting{margin-top:16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;font-size:12px;font-weight:900;letter-spacing:.14em;text-shadow:0 1px 3px #000}
   #topbtns{position:fixed;right:10px;bottom:calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));z-index:26;display:none;gap:8px}
   body.touch #topbtns{bottom:auto;top:calc(118px + env(safe-area-inset-top,0px))}
@@ -1142,6 +1153,13 @@
       <button type="button" class="btnsize-opt" data-btnsize="grande" aria-pressed="false">GRANDE</button>
     </span>
     <span class="ms-hint"><b>Pequeno</b> é o tamanho padrão, o de sempre. <b>Médio</b> deixa os botões da luta no celular <b>50% maiores</b> e <b>Grande</b>, <b>100% maiores</b> (o dobro) — setas (incluindo a ▼ de agachar), analógico, PODER, ESPECIAL, CHUTE, SOCO, DEFESA e PULO ×2. A escolha fica salva neste aparelho e já vale para a próxima luta.</span>
+  </div>
+  <div class="move-setting" id="padSetting">
+    <span class="ms-label">🎮 CONTROLE USB · JOYSTICK DUALSHOCK (PS2)</span>
+    <button type="button" class="pad-reset" id="padReset">RESTAURAR PADRÃO</button>
+    <div class="pad-status" id="padStatus">Nenhum controle detectado ainda. Conecte o controle no USB do notebook e aperte qualquer botão dele para o navegador reconhecer.</div>
+    <div class="pad-grid" id="padGrid"></div>
+    <span class="ms-hint"><b>Para cadastrar:</b> clique numa ação acima e aperte o botão do controle que você quer usar nela (ou empurre a seta/analógico na direção desejada). O cadastro fica <b>salvo neste navegador</b>. Padrão inicial do DualShock: <b>setas ou analógico esquerdo</b> movem, <b>✕ pula</b> (de novo no ar = pulo duplo), <b>↓ agacha</b>, <b>L1 defende</b>, <b>□ soco</b>, <b>○ chute</b>, <b>△ poder</b>, <b>R1 especial</b>, <b>Start pausa</b> e <b>Select</b> troca o zoom do Arena. Se o adaptador USB trocar a ordem dos botões, é só recadastrar aqui. Com <b>dois controles</b> conectados, o primeiro comanda o Jogador 1 e o segundo, o Jogador 2 (mesmo cadastro), valendo no local, no Arena e no online.</span>
   </div>
   <div class="ctl-grid">
     <div class="ctl-panel fire">
@@ -7092,6 +7110,218 @@ applyButtonSize(false);
   stick.addEventListener("pointercancel",end);
   stick.addEventListener("contextmenu",function(e){e.preventDefault();});
 })();
+
+/* ===== Controle USB / joystick (DualShock de PS2 via adaptador, Gamepad API) =====
+   O navegador só enxerga o controle depois que algum botão é apertado.
+   Cadastro: em CONTROLES, clicar numa ação e apertar o botão (ou empurrar
+   seta/analógico) desejado; fica salvo no localStorage. O 1º controle
+   comanda o Jogador 1 e o 2º, o Jogador 2, com o mesmo cadastro.
+   Além do cadastro, setas (D-pad padrão) e analógico esquerdo sempre
+   movem/pulam/agacham, salvo se aquele botão/eixo foi cadastrado em
+   outra ação. */
+var PAD_MAP_KEY="rhemaFight.gamepadMap.v1";
+var PAD_ACTIONS=[
+  ["left","◀ MOVER P/ TRÁS"],["right","MOVER P/ FRENTE ▶"],
+  ["jump","PULAR / PULO DUPLO"],["crouch","AGACHAR"],
+  ["block","DEFENDER (segurar)"],["punch","SOCO"],["kick","CHUTE"],
+  ["power","PODER"],["special","ESPECIAL"],
+  ["pause","PAUSAR"],["zoom","ZOOM DO ARENA"]
+];
+/* padrão "standard mapping": 0=✕ 1=○ 2=□ 3=△ 4=L1 5=R1 8=Select 9=Start
+   12/13/14/15 = setas ↑↓←→ */
+var PAD_DEFAULT={
+  left:{t:"b",i:14},right:{t:"b",i:15},jump:{t:"b",i:0},crouch:{t:"b",i:13},
+  block:{t:"b",i:4},punch:{t:"b",i:2},kick:{t:"b",i:1},power:{t:"b",i:3},
+  special:{t:"b",i:5},pause:{t:"b",i:9},zoom:{t:"b",i:8}
+};
+function padCloneMap(m){var o={};for(var k in m)o[k]={t:m[k].t,i:m[k].i,d:m[k].d||0};return o;}
+var padMap=padCloneMap(PAD_DEFAULT);
+try{
+  var savedPad=JSON.parse(window.localStorage.getItem(PAD_MAP_KEY)||"null");
+  if(savedPad)for(var pa in PAD_DEFAULT){
+    var sv=savedPad[pa];
+    if(sv&&(sv.t==="b"||sv.t==="a")&&typeof sv.i==="number")
+      padMap[pa]={t:sv.t,i:sv.i,d:sv.d<0?-1:1};
+  }
+}catch(err){}
+function padSaveMap(){try{window.localStorage.setItem(PAD_MAP_KEY,JSON.stringify(padMap));}catch(err){}}
+function padBindLabel(b){
+  if(!b)return "—";
+  if(b.t==="b")return "BOTÃO "+b.i;
+  return "EIXO "+b.i+" "+(b.d<0?"◀/▲":"▶/▼");
+}
+var padListening=null,padListenUntil=0,padListenBase=null;
+var padHeld=[{},{}],padPressed=[{},{}],padMove=[0,0],padPrevRaw={},padStatusSig="";
+function padRenderGrid(){
+  var grid=$("padGrid");if(!grid)return;
+  grid.innerHTML="";
+  PAD_ACTIONS.forEach(function(pair){
+    var action=pair[0];
+    var btn=document.createElement("button");
+    btn.type="button";
+    btn.className="pad-bind"+(padListening===action?" listening":"");
+    var name=document.createElement("span");name.textContent=pair[1];
+    var key=document.createElement("span");key.className="pad-key";
+    key.textContent=padListening===action?"APERTE O BOTÃO…":padBindLabel(padMap[action]);
+    btn.appendChild(name);btn.appendChild(key);
+    btn.addEventListener("click",function(){
+      audio();
+      if(padListening===action){padListening=null;padRenderGrid();return;}
+      padListening=action;padListenUntil=performance.now()+15000;
+      padListenBase=null;padRenderGrid();
+    });
+    grid.appendChild(btn);
+  });
+}
+function padSetStatus(pads,lastLabel){
+  var el=$("padStatus");if(!el)return;
+  var sig=pads.map(function(g){return g.index+":"+g.id;}).join("|")+"#"+(lastLabel||"");
+  if(sig===padStatusSig)return;
+  padStatusSig=sig;
+  if(!pads.length){
+    el.className="pad-status";
+    el.textContent="Nenhum controle detectado ainda. Conecte o controle no USB do notebook e aperte qualquer botão dele para o navegador reconhecer.";
+    return;
+  }
+  el.className="pad-status ok";
+  el.textContent=pads.slice(0,2).map(function(g,i){
+    return "🎮 Conectado (Jogador "+(i+1)+"): "+g.id.replace(/\s*\([^)]*\)\s*$/,"");
+  }).join("   ·   ")+(lastLabel?"   ·   Último botão apertado: "+lastLabel:"");
+}
+function padBindingActive(g,b){
+  if(!b)return false;
+  if(b.t==="b"){
+    var btn=g.buttons[b.i];
+    return !!(btn&&(btn.pressed||btn.value>0.5));
+  }
+  var v=g.axes[b.i]||0;
+  return b.d<0?v<-0.55:v>0.55;
+}
+function padAssignedElsewhere(action,bind){
+  for(var k in padMap){
+    if(k===action)continue;
+    var b=padMap[k];
+    if(b.t===bind.t&&b.i===bind.i&&(bind.t==="b"||b.d===bind.d))return true;
+  }
+  return false;
+}
+function padCapture(pads){
+  /* base = estado no instante em que começou a escutar: só vale botão
+     apertado/eixo empurrado DEPOIS do clique na ação */
+  if(!padListenBase){
+    padListenBase=pads.map(function(g){
+      return {buttons:g.buttons.map(function(b){return b.pressed||b.value>0.5;}),
+              axes:g.axes.slice()};
+    });
+    return false;
+  }
+  for(var gi=0;gi<pads.length;gi++){
+    var g=pads[gi],base=padListenBase[gi]||{buttons:[],axes:[]};
+    for(var bi=0;bi<g.buttons.length;bi++){
+      var pressed=g.buttons[bi].pressed||g.buttons[bi].value>0.5;
+      if(pressed&&!base.buttons[bi]){
+        padAssign(padListening,{t:"b",i:bi,d:0});return true;
+      }
+    }
+    for(var ai=0;ai<g.axes.length;ai++){
+      var v=g.axes[ai]||0,bv=base.axes[ai]||0;
+      if(Math.abs(v)>0.65&&Math.abs(bv)<=0.65){
+        padAssign(padListening,{t:"a",i:ai,d:v<0?-1:1});return true;
+      }
+    }
+  }
+  return false;
+}
+function padAssign(action,bind){
+  /* se o botão já era de outra ação, troca os dois (sem duplicar) */
+  for(var k in padMap){
+    var b=padMap[k];
+    if(k!==action&&b.t===bind.t&&b.i===bind.i&&(bind.t==="b"||b.d===bind.d))
+      padMap[k]=padMap[action];
+  }
+  padMap[action]=bind;
+  padListening=null;padListenBase=null;
+  padSaveMap();padRenderGrid();
+  padStatusSig=""; /* força atualizar o status com o botão cadastrado */
+}
+function padPoll(){
+  requestAnimationFrame(padPoll);
+  var pads=[];
+  try{
+    var raw=navigator.getGamepads?navigator.getGamepads():[];
+    for(var i=0;i<raw.length;i++)if(raw[i]&&raw[i].connected)pads.push(raw[i]);
+  }catch(err){}
+  if(padListening){
+    if(performance.now()>padListenUntil){padListening=null;padListenBase=null;padRenderGrid();}
+    else if(pads.length&&padCapture(pads)){
+      /* o botão do cadastro não pode virar golpe/pausa: marca como já visto */
+      pads.forEach(function(g){
+        padPrevRaw[g.index]={};
+        PAD_ACTIONS.forEach(function(pair){
+          padPrevRaw[g.index][pair[0]]=padBindingActive(g,padMap[pair[0]]);
+        });
+      });
+    }
+  }
+  var lastLabel="";
+  for(var pi=0;pi<2;pi++){
+    var g=pads[pi];
+    if(!g){padHeld[pi]={};padMove[pi]=0;continue;}
+    var prev=padPrevRaw[g.index]||{};
+    var held={};
+    PAD_ACTIONS.forEach(function(pair){
+      var action=pair[0];
+      held[action]=padBindingActive(g,padMap[action]);
+    });
+    /* extras sempre ligados: D-pad e analógico esquerdo */
+    var ax=g.axes[0]||0,ay=g.axes[1]||0;
+    if(!padAssignedElsewhere("left",{t:"b",i:14})&&g.buttons[14]&&g.buttons[14].pressed)held.left=true;
+    if(!padAssignedElsewhere("right",{t:"b",i:15})&&g.buttons[15]&&g.buttons[15].pressed)held.right=true;
+    if(!padAssignedElsewhere("jump",{t:"b",i:12})&&g.buttons[12]&&g.buttons[12].pressed)held.jump=true;
+    if(!padAssignedElsewhere("crouch",{t:"b",i:13})&&g.buttons[13]&&g.buttons[13].pressed)held.crouch=true;
+    if(ay<-0.62)held.jump=true;
+    if(ay>0.62)held.crouch=true;
+    var mv=0;
+    if(held.left)mv-=1;
+    if(held.right)mv+=1;
+    if(Math.abs(ax)>0.28)mv=clamp(mv+ax,-1,1);
+    padMove[pi]=Math.round(clamp(mv,-1,1)*20)/20;
+    PAD_ACTIONS.forEach(function(pair){
+      var action=pair[0];
+      if(held[action]&&!prev[action]){
+        if(action==="pause"){if(!padListening)togglePause();}
+        else if(action==="zoom"){if(!padListening&&typeof arena!=="undefined"&&arena.active&&!paused)arenaToggleZoom();}
+        else padPressed[pi][action]=true;
+        if(pi===0&&padMap[action].t==="b")lastLabel="BOTÃO "+padMap[action].i;
+      }
+    });
+    padHeld[pi]=held;
+    padPrevRaw[g.index]=held;
+  }
+  padSetStatus(pads,lastLabel);
+}
+if($("padReset"))$("padReset").addEventListener("click",function(){
+  audio();padMap=padCloneMap(PAD_DEFAULT);padListening=null;padListenBase=null;
+  padSaveMap();padRenderGrid();
+});
+addEventListener("gamepadconnected",function(){padStatusSig="";});
+addEventListener("gamepaddisconnected",function(){padStatusSig="";});
+padRenderGrid();
+requestAnimationFrame(padPoll);
+function padIntent(player,it){
+  var pi=player-1,held=padHeld[pi]||{},pressedPad=padPressed[pi]||{};
+  if(padMove[pi])it.move=clamp(it.move+padMove[pi],-1,1);
+  if(pressedPad.jump)it.jump=true;
+  if(held.crouch)it.crouch=true;
+  if(held.block)it.block=true;
+  if(pressedPad.punch)it.punch=true;
+  if(pressedPad.kick)it.kick=true;
+  if(pressedPad.power)it.power=true;
+  if(pressedPad.special)it.special=true;
+  padPressed[pi]={};
+  return it;
+}
+
 function humanIntent(player){
   var it={move:0,jump:false,block:false,crouch:false,punch:false,kick:false,power:false,special:false};
   if(player===1){
@@ -7119,7 +7349,7 @@ function humanIntent(player){
     it.power=!!pressed.Slash;
     it.special=!!pressed.KeyM;
   }
-  return it;
+  return padIntent(player,it);
 }
 
 /* ================= IA ================= */
