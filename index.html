@@ -5117,6 +5117,7 @@ function makeFighter(charKey){
     rodT:0,rodCD:0,guardBreakT:0,psyGlassesT:0,psyLevT:0,psySrc:null,psyFromY:0,psyToY:0,
     psyBirdT:0,fishSlamT:0,fishSlamSrc:null,fishSlamHits:0,fishSlamY:0,hairHoldT:0,
     ovenPullT:0,ovenPullSrc:null,ovenPullX:0,ovenPullY:0,profXT:0,profXSrc:null,profXY:0,
+    headbuttSlideLeft:0,headbuttSlideDir:1,headbuttHitSet:[],
     doubleJumpUsed:false,doubleJumpT:0,superJumpT:0,
     aiT:0,aiMove:0,aiBlock:0,aiCrouch:0,aiCrouchCD:0,aiDoubleJump:false,flashT:0,side:"L",pose:null,mats:null,
     /* Modo Arena: chão atual (plataforma), equipe, humano/bot e alvo da IA */
@@ -5329,7 +5330,8 @@ var NET_STATUS_FIELDS=["slowT","burnT","frozenT","ignitedT","handsT","handsCD",
   "phoenixT","kimonoT","rootedT","metalArmsT","metalArmsCD","metalBodyT",
   "powerCD","doubleJumpT","superJumpT","levitateT","crushFxT",
   "elasticT","deskT","ovenT","rodT","guardBreakT","psyGlassesT","psyLevT",
-  "fishSlamT","hairHoldT","ovenPullT","profXT","speechT","fichaCD","ropeCD","rodCD"];
+  "fishSlamT","hairHoldT","ovenPullT","profXT","speechT","fichaCD","ropeCD","rodCD",
+  "headbuttSlideLeft"];
 function netQ(v,scale){return Math.round((v||0)*scale);}
 function netEncodeFighter(f,extra){
   var flags=(f.facing>=0?1:0)|(f.blocking?2:0)|(f.ko?4:0)|
@@ -5570,6 +5572,7 @@ function resetFighterState(f){
   f.rodT=0;f.rodCD=0;f.guardBreakT=0;f.psyGlassesT=0;f.psyLevT=0;f.psySrc=null;f.psyBirdT=0;
   f.fishSlamT=0;f.fishSlamSrc=null;f.fishSlamHits=0;f.hairHoldT=0;
   f.ovenPullT=0;f.ovenPullSrc=null;f.ovenPullHit=false;f.profXT=0;f.profXSrc=null;f.profXHit=false;
+  f.headbuttSlideLeft=0;f.headbuttSlideDir=1;f.headbuttHitSet=[];
   f.doubleJumpUsed=false;f.doubleJumpT=0;f.superJumpT=0;f.aiDoubleJump=false;f.flashT=0;
   f.aiCrouch=0;f.aiCrouchCD=0;
   f.aiT=0;f.aiMove=0;f.aiBlock=0;f.aiTarget=null;f.aiRetargetT=0;f.navJumpCD=0;f.navSuperT=0;
@@ -7215,6 +7218,13 @@ var ELEMENT_COLORS={fire:0xffc23a,ice:0xbdefff,water:0x37c8e8,laser:0xff3b30,
   explosion:0xff7a3a,book:0xff4f9a,nature:0x58d68a,metal:0xdfe9f5,wind:0x3fe0c0,
   bull:0xc98a5a,gun:0xffd23a,ficha:0x58d68a,phone:0x37c8e8,elastic:0x37c8e8,
   mind:0xb78cff,bottle:0x2e8a4a,fish:0x37c8e8};
+/* Cabeçada do José Willian: desliza para frente a distância de 2
+   personagens em pé lado a lado. A largura de colisão de um lutador é
+   0,64 (separatePair), então o deslize é 2 × 0,64 = 1,28 unidades,
+   percorrido em 0,30s (≈4,27 un/s, bem acima do andar). Recarga fixa
+   de 2,0s após usar (o kimono não reduz esta recarga). */
+var HEADBUTT_SLIDE_DIST=1.28,HEADBUTT_SLIDE_TIME=.30,HEADBUTT_COOLDOWN=2.0,
+    HEADBUTT_HIT_RANGE=1.0;
 function powerCooldown(f){
   var map={"lucas-basico":1.0,"gabriel-obreiro":1.1,"isabela-isa-luz":1.2,
     "luis-luisao":1.35,"paulo-choquelinho":1.05,"milena-milenar":1.6,
@@ -7222,9 +7232,10 @@ function powerCooldown(f){
     "cibele-vento":WIND_COOLDOWN,   /* vento em sequência: 1,0s exato */
     "anna-livros":.95,"welder-tiro":.70,"caua-ficha":.90,"junio-celular":1.0,
     "pedro-garrafa":3.0,   /* garrafa: recarga de 3s após arremessar */
-    "marcus-choque":1.05,"joao-peixe":1.0,"jose-boi":.80,
+    "marcus-choque":1.05,"joao-peixe":1.0,"jose-boi":HEADBUTT_COOLDOWN,
     "rodrigo-maozada":.95,"warlen-elastico":.85};
   var cd=map[f.skin.id]||1.15;
+  if(f.skin.id==="jose-boi")return cd;   /* cabeçada: 2,0s fixos */
   return f.kimonoT>0?cd/2:cd;
 }
 function canUsePower(f){
@@ -7297,7 +7308,11 @@ function tryAction(f,type){
     if(f.powerCD>0)return;
     if(f.skin.id==="jose-boi"){
       f.action="headbuttCast";f.actionT=0;f.hitDone=false;
-      f.powerCD=powerCooldown(f);SFX.swing(false);return;
+      f.headbuttSlideLeft=HEADBUTT_SLIDE_DIST;
+      f.headbuttSlideDir=f.facing;f.headbuttHitSet=[];
+      f.powerCD=powerCooldown(f);SFX.swing(false);SFX.wind();
+      burst(f.x-f.facing*.3,f.y+.12,.3,14,0xd9c9a8,1.6,.4,.6,2);
+      return;
     }
     if(f.skin.id==="rodrigo-maozada"){
       f.action="handSlapCast";f.actionT=0;f.hitDone=false;
@@ -7456,12 +7471,41 @@ function startLevitate(src,target){
   burst(target.x,target.y+target.char.cfg.height*.5,.3,36,0x3fe0c0,2.4,.6,.9,-.5);
   dmgNumber(target.x,target.y+target.char.cfg.height+.25,"LEVITANDO!","#c8fff2");
 }
+/* Cabeçada do José: o acerto é contínuo durante o deslize (e no ar,
+   como antes) — cada adversário leva o dano uma vez só por uso e, ao
+   conectar, o deslize para (não atravessa o adversário). Defender
+   reduz como qualquer golpe comum. */
+function checkHeadbuttHits(f){
+  if(f.action!=="headbuttCast")return false;
+  var targets=arena.active?arenaEnemiesOf(f):[opponentOf(f)];
+  var connected=false;
+  targets.forEach(function(target){
+    if(!target||target.ko||f.headbuttHitSet.indexOf(target)>=0)return;
+    var dist=Math.abs(target.x-f.x);
+    if(dist<=HEADBUTT_HIT_RANGE&&Math.abs(target.y-f.y)<1.05&&
+       (Math.sign(target.x-f.x)===f.headbuttSlideDir||dist<.45)){
+      f.headbuttHitSet.push(target);
+      connected=true;
+      /* cabeçada: DOBRO do dano do chute dele */
+      applyDamage(f,target,f.char.kickDmg*2,
+        {melee:true,strike:"kick",knock:.5,knockDir:f.headbuttSlideDir,heavy:true,stun:.45,
+         color:0xc98a5a,colorCss:"#ffd9a8"});
+      dmgNumber(target.x,target.y+target.char.cfg.height+.3,"CABEÇADA DO BOI!","#ffd9a8");
+    }
+  });
+  if(connected){
+    f.headbuttSlideLeft=0;f.vx=0;
+    SFX.kickHit();shake=Math.min(.25,shake+.10);
+  }
+  return connected;
+}
 function updateAction(f,dt){
   if(!f.action)return;
   var opp=opponentOf(f);
   var def=ACTIONS[f.action];
   /* kimono da Nycolle: ataque, chute e poder com o dobro da velocidade */
   f.actionT+=dt*(f.kimonoT>0?2:1);
+  if(f.action==="headbuttCast")checkHeadbuttHits(f);
   if(!f.hitDone&&f.actionT>=def.hitAt){
     f.hitDone=true;
     if((f.action==="punch"||f.action==="kick")&&f.elasticT>0){
@@ -7493,22 +7537,6 @@ function updateAction(f,dt){
              color:ELEMENT_COLORS[f.char.element]||0xffd98a});
         }
       });
-    }else if(f.action==="headbuttCast"){
-      var hbTargets=arena.active?arenaEnemiesOf(f):[opp];
-      var hbHit=false;
-      hbTargets.forEach(function(target){
-        var dist=Math.abs(target.x-f.x);
-        if(dist<=ACTIONS.headbuttCast.range&&Math.abs(target.y-f.y)<1.05&&
-           Math.sign(target.x-f.x)===f.facing){
-          hbHit=true;
-          /* cabeçada: DOBRO do dano do chute dele */
-          applyDamage(f,target,f.char.kickDmg*2,
-            {melee:true,strike:"kick",knock:.5,knockDir:f.facing,heavy:true,stun:.45,
-             color:0xc98a5a,colorCss:"#ffd9a8"});
-          dmgNumber(target.x,target.y+target.char.cfg.height+.3,"CABEÇADA DO BOI!","#ffd9a8");
-        }
-      });
-      if(hbHit){SFX.kickHit();shake=Math.min(.25,shake+.10);}
     }else if(f.action==="handSlapCast"){
       var hsTargets=arena.active?arenaEnemiesOf(f):[opp];
       hsTargets.forEach(function(target){
@@ -8343,7 +8371,10 @@ function aiIntent(f,opp,dt){
     if(specialOk){it.special=true;return it;}
   }
   /* poderes de ativação ao encostar: mãos de fogo, metal, escudo */
-  if((f.skin.id==="jose-boi"||f.skin.id==="rodrigo-maozada")&&canUsePower(f)&&dist<1.9&&Math.random()<aggr){
+  if(f.skin.id==="jose-boi"&&canUsePower(f)&&dist<2.25&&isGrounded(f)&&Math.random()<aggr){
+    it.power=true;return it;
+  }
+  if(f.skin.id==="rodrigo-maozada"&&canUsePower(f)&&dist<1.9&&Math.random()<aggr){
     it.power=true;return it;
   }
   if((f.skin.id==="victor-rhema"||f.skin.id==="marcelo-marcelao")&&canUsePower(f)&&dist<1.9&&Math.random()<aggr){
@@ -8657,7 +8688,24 @@ function updateFighter(f,opp,intent,dt){
   /* durante o laser o Victor anda e pula na velocidade normal (soco, chute
      e outro poder continuam bloqueados pelo busy acima) */
   var canMove=gameState==="fight"&&(!f.action||f.action==="laser"||f.action==="carCast")&&f.stun<=0&&!f.blocking&&f.deskT<=0;
-  if(intent.jump&&airborne&&!f.doubleJumpUsed&&gameState==="fight"&&f.stun<=0&&f.phoenixT<=0){
+  /* Cabeçada do José: deslize rápido no chão na direção virada, até
+     completar 1,28 un, acertar alguém ou bater no limite da arena.
+     No ar o poder continua saindo como antes (sem deslize); se pousar
+     ainda na ação, o deslize restante acontece no chão. */
+  var headbuttSliding=f.action==="headbuttCast"&&f.headbuttSlideLeft>0&&
+    !airborne&&f.stun<=0&&gameState==="fight";
+  if(headbuttSliding){
+    var slideDt=fdt*(f.kimonoT>0?2:1);
+    var slideStep=Math.min(f.headbuttSlideLeft,
+      HEADBUTT_SLIDE_DIST/HEADBUTT_SLIDE_TIME*slideDt);
+    f.vx=f.headbuttSlideDir*(dt>0?slideStep/dt:0);
+    f.moving=f.headbuttSlideDir;
+    /* poeira nos pés + riscos de velocidade atrás da cabeça */
+    spawnP(f.x-f.headbuttSlideDir*.28,f.y+.07,.3,
+      -f.headbuttSlideDir*rand(.8,1.6),rand(.3,.9),rand(-.15,.15),.38,0xd9c9a8,2.5);
+    spawnP(f.x-f.headbuttSlideDir*.42,f.y+f.char.cfg.height*.82,.3,
+      -f.headbuttSlideDir*rand(1.6,2.4),rand(-.08,.08),0,.26,0xfff0d0,0);
+  }else if(intent.jump&&airborne&&!f.doubleJumpUsed&&gameState==="fight"&&f.stun<=0&&f.phoenixT<=0){
     /* PULO DUPLO: um segundo impulso por saída do chão (resetado ao pousar).
        Vale mesmo golpeando no ar; segurando uma direção, o avanço se ajusta
        para ela — sem direção, o impulso horizontal atual é preservado. */
@@ -8713,6 +8761,16 @@ function updateFighter(f,opp,intent,dt){
     if(airborne)f.moving=f.vx>0?1:-1;
   }
   arenaPlatformSideCollision(f,prevX,f.y);
+  if(headbuttSliding){
+    f.headbuttSlideLeft=Math.max(0,f.headbuttSlideLeft-Math.abs(f.x-prevX));
+    var slideBound=arena.active?
+      ((arena.shrink>=1||f.y>=arenaTopY()-.1)?arenaMapHalf()+1.2:arenaMapHalf()):
+      ARENA_HALF_WIDTH;
+    if(Math.abs(f.x)>=slideBound-.001&&Math.sign(f.x)===f.headbuttSlideDir)
+      f.headbuttSlideLeft=0;   /* bateu no limite da arena */
+    if(f.headbuttSlideLeft<=.001){f.headbuttSlideLeft=0;f.vx=0;}
+    checkHeadbuttHits(f);   /* conecta no caminho e para o deslize */
+  }
   arenaRefreshGround(f);
   airborne=isAirborne(f);
   if(airborne||f.vy>0){
@@ -9173,8 +9231,9 @@ function targetPose(f){
       if(isGrounded(f)){p.hipLz=.46;p.kneeLz=-.56;p.hipRz=-.42;p.kneeRz=-.40;}
     }else if(f.action==="headbuttCast"){
       var hbE=snapCurve(ph,.5);
-      p.torsoZ=lerp(-.10,-.62,hbE);p.headZ=lerp(.05,.55,hbE);p.torsoY=lerp(-.22,-.05,hbE);
-      p.hipsDy=-.10*hbE;
+      var hbSlide=f.headbuttSlideLeft>0?1:0;
+      p.torsoZ=lerp(-.10,-.62-.14*hbSlide,hbE);p.headZ=lerp(.05,.55+.12*hbSlide,hbE);p.torsoY=lerp(-.22,-.05,hbE);
+      p.hipsDy=(-.10-.03*hbSlide)*hbE;
       p.shLz=lerp(.95,.25,hbE);p.shLx=-.75;p.elLz=lerp(2.0,.6,hbE);
       p.shRz=lerp(.55,.2,hbE);p.shRx=.75;p.elRz=lerp(2.15,.65,hbE);
       p.hipLz=lerp(.34,.62,hbE);p.kneeLz=-.55;p.hipRz=lerp(-.30,-.55,hbE);p.kneeRz=-.35;
@@ -9553,6 +9612,8 @@ function chipsHTML(f,opp){
   if(f.hairHoldT>0)h+='<span class="chip root">PRESO PELO CABELO '+fmtT(f.hairHoldT)+'</span>';
   if(f.skin.id==="pedro-garrafa"&&f.powerCD>0)
     h+='<span class="chip cooldown">GARRAFA: RECARGA '+fmtT(f.powerCD)+'</span>';
+  if(f.skin.id==="jose-boi"&&f.powerCD>0)
+    h+='<span class="chip cooldown">CABEÇADA: RECARGA '+fmtT(f.powerCD)+'</span>';
   return h;
 }
 var chipT=0;
@@ -9881,11 +9942,15 @@ function arenaUpdateHUD(){
     if(c._meterPct!==meterPct){c._meterPct=meterPct;c.meterFill.style.width=meterPct+"%";}
     c.meter.classList.toggle("full",f.meter>=100);
     var out=arena.tiebreak&&!arenaInTiebreak(f);
-    var powerKey=out?"out":(f.meter>=100?"full":f.skin.id);
+    var powerKey=out?"out":(f.meter>=100?"full":
+      (f.skin.id==="jose-boi"&&f.powerCD>0?
+        "jose-cd-"+Math.ceil(f.powerCD*10):f.skin.id));
     if(c._powerKey!==powerKey){
       c._powerKey=powerKey;
       if(out)c.power.textContent="FORA DO DESEMPATE";
       else if(f.meter>=100)c.power.textContent="★ ESPECIAL PRONTO! ★";
+      else if(f.skin.id==="jose-boi"&&f.powerCD>0)
+        c.power.textContent="CABEÇADA: RECARGA "+fmtT(f.powerCD);
       else c.power.innerHTML='<span class="ac-power-prefix">PODER: </span>'+
         f.skin.powerLabel.toUpperCase();
     }
@@ -12076,7 +12141,7 @@ function fighterSnapshot(f){
     visorT:f.visorT,glassesOffT:f.glassesOffT,shieldT:f.shieldT,shieldCD:f.shieldCD,
     reflectT:f.reflectT,invertT:f.invertT,electricT:f.electricT,phoenixT:f.phoenixT,
     kimonoT:f.kimonoT,rootedT:f.rootedT,metalArmsT:f.metalArmsT,metalArmsCD:f.metalArmsCD,
-    metalBodyT:f.metalBodyT,powerCD:f.powerCD,
+    metalBodyT:f.metalBodyT,powerCD:f.powerCD,headbuttSlideLeft:f.headbuttSlideLeft,
     crouching:f.crouching,lowStrike:f.lowStrike,
     levitateT:f.levitateT,crushFxT:f.crushFxT,
     burns:f.burns.map(function(b){return {rate:b.rate,t:b.t,tag:b.tag};}),
@@ -12199,7 +12264,7 @@ function applyGuestSnapshot(dt){
     f.crouching=!!s.crouching;f.lowStrike=!!s.lowStrike;
     f.levitateT=Math.max(0,(s.levitateT||0)-age);f.crushFxT=Math.max(0,(s.crushFxT||0)-age);
     ["elasticT","deskT","ovenT","rodT","guardBreakT","psyGlassesT","psyLevT",
-     "fishSlamT","hairHoldT","ovenPullT","profXT","speechT","fichaCD","ropeCD","rodCD"]
+     "fishSlamT","hairHoldT","ovenPullT","profXT","speechT","fichaCD","ropeCD","rodCD","headbuttSlideLeft"]
      .forEach(function(k){f[k]=Math.max(0,(s[k]||0)-age);});
     f.burns=(s.burns||[]).map(function(b){
       return {rate:b.rate,t:Math.max(0,b.t-age),tick:0,ticksLeft:Math.ceil(Math.max(0,b.t-age)),tag:b.tag};
@@ -12234,6 +12299,10 @@ function applyGuestSnapshot(dt){
       spawnP(f.x+rand(-.36,.36),f.y+rand(.05,f.char.cfg.height*1.05),rand(-.15,.32),
         rand(-.35,.35),rand(1.0,2.0),rand(-.2,.2),rand(.3,.6),
         [0xff5a00,0xffa02e,0xffd23a][pj%3],-1.1);
+    if(f.action==="headbuttCast"&&f.headbuttSlideLeft>0){
+      spawnP(f.x-f.facing*.28,f.y+.07,.3,-f.facing*rand(.8,1.6),rand(.3,.9),rand(-.15,.15),.38,0xd9c9a8,2.5);
+      spawnP(f.x-f.facing*.42,f.y+f.char.cfg.height*.82,.3,-f.facing*rand(1.6,2.4),rand(-.08,.08),0,.26,0xfff0d0,0);
+    }
     if(f.reflectT>0&&Math.random()<dt*20)
       spawnP(f.x+rand(-.42,.42),f.y+rand(.15,f.char.cfg.height),.3,rand(-.3,.3),rand(.4,1),0,rand(.25,.5),0xff4fd8,-.5);
     else if(f.shieldT>0&&Math.random()<dt*14)
@@ -13086,7 +13155,7 @@ function aoApplySnapshot(dt){
     f.crouching=!!s.crouching;f.lowStrike=!!s.lowStrike;
     f.levitateT=Math.max(0,(s.levitateT||0)-age);f.crushFxT=Math.max(0,(s.crushFxT||0)-age);
     ["elasticT","deskT","ovenT","rodT","guardBreakT","psyGlassesT","psyLevT",
-     "fishSlamT","hairHoldT","ovenPullT","profXT","speechT","fichaCD","ropeCD","rodCD"]
+     "fishSlamT","hairHoldT","ovenPullT","profXT","speechT","fichaCD","ropeCD","rodCD","headbuttSlideLeft"]
      .forEach(function(k){f[k]=Math.max(0,(s[k]||0)-age);});
     f.burns=(s.burns||[]).map(function(b){
       return {rate:b.rate,t:Math.max(0,b.t-age),tick:0,
@@ -13107,6 +13176,10 @@ function aoApplySnapshot(dt){
       spawnP(f.x+rand(-.3,.3),f.y+f.char.cfg.height*rand(.42,.66),.3,
         rand(-.25,.25),rand(-.85,-.35),0,rand(.28,.5),
         Math.random()<.5?0x37c8e8:0xc9f4ff,2.2);
+    if(f.action==="headbuttCast"&&f.headbuttSlideLeft>0){
+      spawnP(f.x-f.facing*.28,f.y+.07,.3,-f.facing*rand(.8,1.6),rand(.3,.9),rand(-.15,.15),.38,0xd9c9a8,2.5);
+      spawnP(f.x-f.facing*.42,f.y+f.char.cfg.height*.82,.3,-f.facing*rand(1.6,2.4),rand(-.08,.08),0,.26,0xfff0d0,0);
+    }
   });
   var seen={};
   (curr.proj||[]).forEach(function(p){
@@ -14378,7 +14451,8 @@ window.RLAP_FIGHT_DEBUG={
   CRUSH_DMG:CRUSH_DMG,CRUSH_RANGE:CRUSH_RANGE,LEVITATE_TIME:LEVITATE_TIME,
   CROUCH_HEIGHT_FACTOR:CROUCH_HEIGHT_FACTOR,
   fighterHeight:fighterHeight,startLevitate:startLevitate,
-  powerCooldown:powerCooldown,
+  powerCooldown:powerCooldown,HEADBUTT_SLIDE_DIST:HEADBUTT_SLIDE_DIST,
+  HEADBUTT_SLIDE_TIME:HEADBUTT_SLIDE_TIME,HEADBUTT_COOLDOWN:HEADBUTT_COOLDOWN,
   WATER_SUSPEND_TIME:WATER_SUSPEND_TIME,WATER_SUSPEND_HEIGHT:WATER_SUSPEND_HEIGHT,
   GRAVITY:GRAVITY,JUMP_VELOCITY:JUMP_VELOCITY,
   updateLaser:updateLaser,burnRate:burnRate,PHOENIX_DMG_CAP:PHOENIX_DMG_CAP,
