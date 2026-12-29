@@ -4390,6 +4390,30 @@ function buildFighter(cfg){
     var coil=mesh(new THREE.TorusGeometry(H*(.045-rci*.008),H*.009,7,20),mat(0xb08a5a,.85),0,-rci*H*.016,0,ropeCoil);
     coil.rotation.x=Math.PI/2;coil.castShadow=false;
   }
+  /* taser do Warlen (especial): aparelho preto/amarelo na mão do soco,
+     com dois eletrodos e arco elétrico piscando entre eles */
+  var taser=new THREE.Group();taser.visible=false;
+  taser.position.set(H*.03,-H*.055,0);taser.rotation.z=-.35;taser.scale.set(1.45,1.45,1.45);armL.hand.add(taser);
+  mesh(new THREE.BoxGeometry(H*.085,H*.045,H*.040),mat(0x17181d,.4,.3),0,0,0,taser);
+  mesh(new THREE.BoxGeometry(H*.030,H*.048,H*.043),mat(0xffd23a,.45),-H*.018,0,0,taser).castShadow=false;
+  mesh(new THREE.BoxGeometry(H*.035,H*.075,H*.036),mat(0x22242a,.45),-H*.038,-H*.045,0,taser).rotation.z=.3;
+  var taserArc=new THREE.Group();taserArc.position.set(H*.055,0,0);taser.add(taserArc);
+  [-1,1].forEach(function(sd){
+    var prong=mesh(new THREE.CylinderGeometry(H*.006,H*.006,H*.055,8),mat(0xd8dee8,.25,.85),
+      H*.028,sd*H*.020,0,taser);
+    prong.rotation.z=Math.PI/2;prong.castShadow=false;
+    var tip=mesh(new THREE.SphereGeometry(H*.011,10,8),
+      new THREE.MeshStandardMaterial({color:0xfff6c8,emissive:0xffd23a,emissiveIntensity:3.2,roughness:.3}),
+      H*.058,sd*H*.020,0,taser);
+    tip.material.userData.noFlash=true;tip.castShadow=false;
+  });
+  for(var tai=0;tai<3;tai++){
+    var arcSeg=mesh(new THREE.CylinderGeometry(H*.004,H*.004,H*.045,5),
+      new THREE.MeshBasicMaterial({color:tai%2?0xbffcff:0xffe93a,transparent:true,opacity:.95,
+        blending:THREE.AdditiveBlending,depthWrite:false}),
+      H*.006,(tai-1)*H*.014,0,taserArc);
+    arcSeg.rotation.z=(tai-1)*.9;arcSeg.castShadow=false;
+  }
 
   /* pernas */
   function leg(side){
@@ -4603,7 +4627,7 @@ function buildFighter(cfg){
     electricGroup:electricGroup,rootsGroup:rootsGroup,
     phoenixGroup:phoenixGroup,phoenixWings:phoenixWings,
     kimonoParts:kimonoParts,armMeshes:armMeshes,metalMeshes:metalMeshes,
-    pistol:pistol,fishingRod:fishingRod,ropeCoil:ropeCoil,
+    pistol:pistol,fishingRod:fishingRod,ropeCoil:ropeCoil,taser:taser,taserArc:taserArc,
     sideRing:sideRing,sideRingMat:sideRingMat};
 }
 
@@ -5066,8 +5090,8 @@ var SKINS={
     element:"ficha",face:__IMG_CAUA_FACE,full:__IMG_CAUA_FULL,cfg:CAUA_CFG}],
   junio:[{id:"junio-celular",charKey:"junio",skinName:"RLAP",powerLabel:"Celular",
     element:"phone",face:__IMG_JUNIO_FACE,full:__IMG_JUNIO_FULL,cfg:JUNIO_CFG}],
-  warlen:[{id:"warlen-elastico",charKey:"warlen",skinName:"RLAP",powerLabel:"Soco Elástico",
-    element:"elastic",face:__IMG_WARLEN_FACE,full:__IMG_WARLEN_FULL,cfg:WARLEN_CFG}],
+  warlen:[{id:"warlen-taser",charKey:"warlen",skinName:"RLAP",powerLabel:"Taser",
+    element:"shock",face:__IMG_WARLEN_FACE,full:__IMG_WARLEN_FULL,cfg:WARLEN_CFG}],
   rodrigo:[{id:"rodrigo-maozada",charKey:"rodrigo",skinName:"RLAP",powerLabel:"Mãozada na Cara",
     element:"mind",face:__IMG_RODRIGO_FACE,full:__IMG_RODRIGO_FULL,cfg:RODRIGO_CFG}],
   pedro:[{id:"pedro-garrafa",charKey:"pedro",skinName:"RLAP",powerLabel:"Garrafas Verdes",
@@ -5125,7 +5149,7 @@ function makeFighter(charKey){
     kimonoT:0,rootedT:0,metalArmsT:0,metalArmsCD:0,metalBodyT:0,
     crouching:false,lowStrike:false,
     levitateT:0,levitateSrc:null,levitateFromY:0,levitateToY:0,crushFxT:0,
-    elasticT:0,elasticKind:null,deskT:0,deskEnt:null,fichaCD:0,speechT:0,ovenT:0,ovenEnt:null,ropeCD:0,carSeq:null,
+    taserFistT:0,taserCD:0,taserHandT:0,deskT:0,deskEnt:null,fichaCD:0,speechT:0,ovenT:0,ovenEnt:null,ropeCD:0,ropeThrown:0,carSeq:null,
     rodT:0,rodCD:0,rodSlamming:0,guardBreakT:0,psyGlassesT:0,psyLevT:0,psySrc:null,psyFromY:0,psyToY:0,
     psyBirdT:0,fishSlamT:0,fishSlamSrc:null,fishSlamHits:0,fishSlamY:0,hairHoldT:0,
     ovenPullT:0,ovenPullSrc:null,ovenPullX:0,ovenPullY:0,profXT:0,profXSrc:null,profXY:0,
@@ -5328,12 +5352,12 @@ var NET_ACTIONS=[null,"punch","kick","power","specialCast","chainCast",
   "lightBeamCast","carCast","electricCast","birdCast","phoenixCast",
   "teleportCast","rootsCast","metalCast","windCrushCast",
   "headbuttCast","bullCast","psyCast","doidaoCast","deskCast","ovenCast",
-  "elasticCast","handSlapCast","profXCast","carKickCast","hairCast","rodCast",
+  "taserCast","handSlapCast","profXCast","carKickCast","hairCast","rodCast",
   "fichaCast","ropeCast","hookCast"];
 var NET_VISUALS=["fire","ice","water","chain","mic","light","rock","shock",
   "book","log","bird","wave","car","roots","eyeLaser","lightBeam","wind",
   "bull","bookBird","bullet","fireBullet","ficha","phone","bottle","fish",
-  "oven","deskSet","rope","hook","hairGrab","elasticArm"];
+  "oven","deskSet","rope","hook","hairGrab","taserArc"];
 var NET_KINDS=["common","special","chain"];
 var NET_GAME_STATES=["menu","intro","fight","roundEnd","matchEnd"];
 var NET_STATUS_FIELDS=["slowT","burnT","frozenT","ignitedT","handsT","handsCD",
@@ -5341,9 +5365,9 @@ var NET_STATUS_FIELDS=["slowT","burnT","frozenT","ignitedT","handsT","handsCD",
   "glassesOffT","shieldT","shieldCD","reflectT","invertT","electricT",
   "phoenixT","kimonoT","rootedT","metalArmsT","metalArmsCD","metalBodyT",
   "powerCD","doubleJumpT","superJumpT","levitateT","crushFxT",
-  "elasticT","deskT","ovenT","rodT","guardBreakT","psyGlassesT","psyLevT",
+  "taserFistT","deskT","ovenT","rodT","guardBreakT","psyGlassesT","psyLevT",
   "fishSlamT","hairHoldT","ovenPullT","profXT","speechT","fichaCD","ropeCD","rodCD",
-  "headbuttSlideLeft","rodSlamming"];
+  "headbuttSlideLeft","rodSlamming","taserHandT","taserCD","ropeThrown"];
 function netQ(v,scale){return Math.round((v||0)*scale);}
 function netEncodeFighter(f,extra){
   var flags=(f.facing>=0?1:0)|(f.blocking?2:0)|(f.ko?4:0)|
@@ -5580,7 +5604,7 @@ function resetFighterState(f){
   f.kimonoT=0;f.rootedT=0;f.metalArmsT=0;f.metalArmsCD=0;f.metalBodyT=0;
   f.crouching=false;f.lowStrike=false;
   f.levitateT=0;f.levitateSrc=null;f.levitateFromY=0;f.levitateToY=0;f.crushFxT=0;
-  f.elasticT=0;f.elasticKind=null;f.deskT=0;f.deskEnt=null;f.fichaCD=0;f.speechT=0;f.ovenT=0;f.ovenEnt=null;f.ropeCD=0;f.carSeq=null;
+  f.taserFistT=0;f.taserCD=0;f.taserHandT=0;f.deskT=0;f.deskEnt=null;f.fichaCD=0;f.speechT=0;f.ovenT=0;f.ovenEnt=null;f.ropeCD=0;f.ropeThrown=0;f.carSeq=null;
   f.rodT=0;f.rodCD=0;f.rodSlamming=0;f.guardBreakT=0;f.psyGlassesT=0;f.psyLevT=0;f.psySrc=null;f.psyBirdT=0;
   f.fishSlamT=0;f.fishSlamSrc=null;f.fishSlamHits=0;f.hairHoldT=0;
   f.ovenPullT=0;f.ovenPullSrc=null;f.ovenPullHit=false;f.profXT=0;f.profXSrc=null;f.profXHit=false;
@@ -5604,6 +5628,7 @@ function resetFighterState(f){
   if(f.model.pistol)f.model.pistol.visible=false;
   if(f.model.fishingRod)f.model.fishingRod.visible=false;
   if(f.model.ropeCoil)f.model.ropeCoil.visible=false;
+  if(f.model.taser)f.model.taser.visible=false;
   if(f.char.cfg.psyGlasses&&f.model.glasses)f.model.glasses.visible=false;
   f.model.eyeFlames.forEach(function(h){h.visible=false;});
   f.model.eyeGlows.forEach(function(h){h.visible=false;});
@@ -5877,8 +5902,8 @@ function tickStatuses(f,dt){
     f.paralyzedT=Math.max(0,f.paralyzedT-dt);
     if(Math.random()<dt*16)
       spawnP(f.x+rand(-.3,.3),f.y+rand(.15,f.char.cfg.height*.95),.28,
-        rand(-.2,.2),rand(-.7,-.25),0,rand(.3,.55),Math.random()<.5?0x37c8e8:0xc9f4ff,2.2);
-    if(f.paralyzedT<=0)burst(f.x,f.y+f.char.cfg.height*.55,.25,26,0x37c8e8,2.4,.55,.5,4);
+        rand(-.2,.2),rand(-.7,-.25),0,rand(.3,.55),Math.random()<.5?0xffe93a:0xbffcff,2.2);
+    if(f.paralyzedT<=0)burst(f.x,f.y+f.char.cfg.height*.55,.25,26,0xffe93a,2.4,.55,.5,4);
   }
   if(f.ignitedT>0){
     f.ignitedT=Math.max(0,f.ignitedT-dt);
@@ -5945,8 +5970,19 @@ function tickStatuses(f,dt){
     if(f.rootedT<=0)burst(f.x,f.y+.25,.25,24,0x58d68a,2.0,.5,.8,4);
   }
   /* RLAP — novos personagens */
-  if(f.elasticT>0){f.elasticT=Math.max(0,f.elasticT-dt);
-    if(f.elasticT<=0)dmgNumber(f.x,f.y+f.char.cfg.height+.25,"HOMEM ELÁSTICO ACABOU","#9fe4ff");}
+  /* Warlen — poder Taser: punhos elétricos por 2s; ao acabar o efeito,
+     recarga de 2s (só conta depois que o efeito termina) */
+  if(f.taserCD>0&&f.taserFistT<=0)f.taserCD=Math.max(0,f.taserCD-dt);
+  if(f.taserFistT>0){f.taserFistT=Math.max(0,f.taserFistT-dt);
+    if(Math.random()<dt*30)spawnP(f.x+f.facing*rand(.15,.55),f.y+f.char.cfg.height*rand(.5,.85),.32,
+      rand(-.7,.7),rand(-.3,.8),0,rand(.12,.3),Math.random()<.5?0xffe93a:0xbffcff,0);
+    if(f.taserFistT<=0){f.taserCD=2;
+      dmgNumber(f.x,f.y+f.char.cfg.height+.25,"PUNHOS TASER ACABOU — RECARGA 2s","#ffff8a");}}
+  /* Warlen — especial Taser: aparelho na mão por até 8s ou até acertar */
+  if(f.taserHandT>0){f.taserHandT=Math.max(0,f.taserHandT-dt);
+    if(Math.random()<dt*26)spawnP(f.x+f.facing*rand(.3,.7),f.y+f.char.cfg.height*rand(.55,.85),.34,
+      rand(-.8,.8),rand(-.3,.9),0,rand(.1,.26),Math.random()<.5?0xffe93a:0xffffff,0);
+    if(f.taserHandT<=0)dmgNumber(f.x,f.y+f.char.cfg.height+.25,"O TASER ACABOU","#ffff8a");}
   if(f.deskT>0){f.deskT=Math.max(0,f.deskT-dt);
     if(Math.random()<dt*8)spawnP(f.x+f.facing*.7,f.y+1.1,.3,rand(-.2,.2),rand(.3,.8),0,.35,0x9fe4ff,-.4);
     if(f.deskT<=0){f.deskEnt=null;dmgNumber(f.x,f.y+f.char.cfg.height+.25,"INSCRIÇÕES ENCERRADAS!","#c8f7d4");}}
@@ -6143,7 +6179,7 @@ function makeProjectileGroup(visual,big,dir,len){
     bottle:{core:0x2e8a4a,glow:0x58d68a},fish:{core:0x8fb4d8,glow:0x37c8e8},
     oven:{core:0x3a3f47,glow:0xff7a1a},deskSet:{core:0x8a6a52,glow:0x37c8e8},
     rope:{core:0xb08a5a,glow:0xffd23a},hook:{core:0xd8dee8,glow:0x37c8e8},
-    hairGrab:{core:0x33241c,glow:0xffe93a},elasticArm:{core:0xc98a5f,glow:0x37c8e8}
+    hairGrab:{core:0x33241c,glow:0xffe93a},taserArc:{core:0xffe93a,glow:0x37e8e8}
   }[visual]||{core:0xffffff,glow:0x888888};
 
   if(visual==="bull"){
@@ -6292,19 +6328,16 @@ function makeProjectileGroup(visual,big,dir,len){
       mesh(new THREE.BoxGeometry(.06,.52,.06),darkM,lp[0],.26,lp[1],g);
     });
     g.scale.x=dir;
-  }else if(visual==="rope"||visual==="elasticArm"||visual==="hairGrab"){
-    var isHair=visual==="hairGrab",isElastic=visual==="elasticArm";
+  }else if(visual==="rope"||visual==="hairGrab"){
+    var isHair=visual==="hairGrab";
     var strands=isHair?5:1;
     for(var sti=0;sti<strands;sti++){
-      var strandM=isHair?mat(0x33241c,.8):(isElastic?mat(0xc98a5f,.6):mat(0xb08a5a,.85));
-      var strand=mesh(new THREE.CylinderGeometry(isHair?.035:(isElastic?.075:.035),
-        isHair?.05:(isElastic?.09:.035),1,9),strandM,.5,(sti-(strands-1)/2)*.07,(sti-(strands-1)/2)*.05,g);
+      var strandM=isHair?mat(0x33241c,.8):mat(0xb08a5a,.85);
+      var strand=mesh(new THREE.CylinderGeometry(isHair?.035:.035,
+        isHair?.05:.035,1,9),strandM,.5,(sti-(strands-1)/2)*.07,(sti-(strands-1)/2)*.05,g);
       strand.rotation.z=-Math.PI/2;strand.castShadow=false;
     }
-    if(isElastic){
-      var efist=mesh(new THREE.SphereGeometry(.17,14,12),mat(0xc98a5f,.6),1.02,0,0,g);
-      efist.scale.set(1.15,1.1,.95);
-    }else if(visual==="rope"){
+    if(visual==="rope"){
       var loop=mesh(new THREE.TorusGeometry(.20,.035,8,22),mat(0xb08a5a,.85),1.05,0,0,g);
       loop.rotation.y=Math.PI/2;
     }else{
@@ -6504,7 +6537,7 @@ function makeProjectileGroup(visual,big,dir,len){
       }
     }
   }
-  if(["car","roots","eyeLaser","lightBeam","bull","oven","deskSet","elasticArm","hairGrab","rope"].indexOf(visual)<0){
+  if(["car","roots","eyeLaser","lightBeam","bull","oven","deskSet","hairGrab","rope"].indexOf(visual)<0){
     var glow=new THREE.Sprite(new THREE.SpriteMaterial({map:softTex,color:palette.glow,transparent:true,opacity:.85,depthWrite:false,blending:THREE.AdditiveBlending}));
     glow.scale.set(big?1.7:1.15,big?1.7:1.15,1);g.add(glow);
   }
@@ -6650,7 +6683,7 @@ function projectileParticles(visual){
     bottle:[0x2e8a4a,0x58d68a,0xc8f7d4],fish:[0x37c8e8,0x9fe4ff,0xffffff],
     oven:[0xff7a1a,0xffa02e,0xffd23a],deskSet:[0x37c8e8,0xffffff,0x9fe4ff],
     rope:[0xb08a5a,0xffd23a,0xffffff],hook:[0x37c8e8,0xffffff,0x9fe4ff],
-    hairGrab:[0x4a3428,0xffe93a,0xffffff],elasticArm:[0xc98a5f,0x37c8e8,0xffffff]
+    hairGrab:[0x4a3428,0xffe93a,0xffffff],taserArc:[0xffe93a,0x37e8e8,0xffffff]
   };
   return map[visual]||[0x5fd4ff,0xbdefff,0xffffff];
 }
@@ -6839,21 +6872,6 @@ function spawnHairGrab(owner,target){
   p.group.scale.x=owner.facing*.3;
   return p;
 }
-function spawnElastic(owner,kind){
-  /* A entidade é só mecânica/sincronia (alcance, dano e comprimento no
-     snapshot): quem estica na tela é o braço/perna do próprio Warlen
-     (applyElasticStretch), então nenhum membro novo é desenhado. */
-  var p=spawnEntity(owner,"elasticArm",kind==="power"?"common":"special",{
-    x:owner.x+owner.facing*.35,y:owner.y+owner.char.cfg.height*.72,dir:owner.facing,
-    life:1.2,radius:.45,damage:0,isSpecial:kind!=="power",
-    throwable:false,reflectable:false,big:true});
-  p.custom="elastic";p.elasticKind=kind;p.len=.25;p.phase="stretch";p.hitDone=false;
-  /* vy carrega o tipo do golpe p/ o convidado saber se estica braço ou
-     perna (campo já sincronizado; não muda o protocolo) */
-  p.vy=kind==="kick"?2:(kind==="punch"?1:0);
-  p.group.visible=false;
-  return p;
-}
 function spawnPedroCar(owner){
   var gy=fighterGroundY(owner);
   var bound=arena.active?arenaMapHalf()+1:ARENA_HALF_WIDTH;
@@ -6967,11 +6985,20 @@ function startFishSlam(src,target){
   dmgNumber(target.x,target.y+target.char.cfg.height+.25,"FISGADO!","#9fe4ff");
 }
 function customTargets(p){return projectileTargets(p);}
+/* Junio: a corda é 1 vez só — errou, o forno desaparece e o especial
+   encerra ali (sem segunda tentativa; o poder volta a ser o celular) */
+function ropeMissed(owner){
+  if(!owner||owner.ovenT<=0)return;
+  owner.ovenT=0;owner.ovenEnt=null;owner.ropeCD=0;
+  SFX.wind();
+  burst(owner.x+owner.facing*1.2,owner.y+1.0,.4,26,0xffa02e,2.4,.55,.8,2);
+  dmgNumber(owner.x,owner.y+owner.char.cfg.height+.3,"ERROU A CORDA — O FORNO SUMIU!","#ffb03a");
+}
 function updateCustomEntity(p,dt){
   var g=p.group,owner=p.owner;
   if(p.delay>0){p.delay-=dt;if(p.delay>0)return false;g.visible=true;}
   p.life-=dt;
-  if(p.life<=0)return true;
+  if(p.life<=0){if(p.custom==="rope")ropeMissed(owner);return true;}
   if(gameState!=="fight"&&p.custom!=="oven"&&p.custom!=="desk")return p.life<=0;
   var px=g.position.x,py=g.position.y;
   if(p.custom==="bull"){
@@ -7071,7 +7098,10 @@ function updateCustomEntity(p,dt){
         dmgNumber(def.x,def.y+def.char.cfg.height+.25,"LAÇADO PELA CORDA!","#ffd9a8");
       }
     });
-    return hitR||Math.abs(g.position.x)>(arena.active?arenaMapHalf()+2:ARENA_PROJECTILE_LIMIT);
+    var ropeDead=hitR||Math.abs(g.position.x)>(arena.active?arenaMapHalf()+2:ARENA_PROJECTILE_LIMIT)||
+      (p.vy<0&&g.position.y<fighterGroundY(owner)+.05);
+    if(ropeDead&&!hitR)ropeMissed(owner);
+    return ropeDead;
   }
   if(p.custom==="oven"||p.custom==="desk"){
     var ownerT=p.custom==="oven"?owner.ovenT:owner.deskT;
@@ -7116,38 +7146,6 @@ function updateCustomEntity(p,dt){
       if(p.holdT>=4.05||!ht||ht.ko)return true;
     }
     p.group.scale.x=owner.facing*p.len;
-    return false;
-  }
-  if(p.custom==="elastic"){
-    g.position.x=owner.x+owner.facing*.35;
-    g.position.y=owner.y+owner.char.cfg.height*.72;
-    var maxLen=arena.active?arenaMapHalf()*2:ARENA_HALF_WIDTH*2;
-    if(p.phase==="stretch"){
-      p.len=Math.min(maxLen,p.len+dt*26);
-      var hitE=null;
-      if(gameState==="fight"){
-        var cands=customTargets(p).filter(function(def){
-          var dxE=def.x-owner.x;
-          return Math.sign(dxE)===owner.facing&&Math.abs(dxE)<=p.len+.4&&
-            Math.abs(def.y-owner.y)<1.15;
-        }).sort(function(a,b){return Math.abs(a.x-owner.x)-Math.abs(b.x-owner.x);});
-        if(cands.length)hitE=cands[0];
-      }
-      if(hitE&&!p.hitDone){
-        p.hitDone=true;p.phase="retract";
-        var dmgE=p.elasticKind==="kick"?owner.char.kickDmg:
-          (p.elasticKind==="power"?9*owner.char.dmgMult:owner.char.punchDmg);
-        SFX.punchHit();
-        applyDamage(owner,hitE,dmgE,{melee:true,strike:p.elasticKind==="kick"?"kick":"punch",
-          unblockable:p.elasticKind!=="power"||owner.elasticT>0,
-          isSpecial:owner.elasticT>0,knock:.35,knockDir:owner.facing,heavy:true,
-          color:0x37c8e8,colorCss:"#9fe4ff",stun:.4});
-        dmgNumber(hitE.x,hitE.y+hitE.char.cfg.height+.25,"SOCO ELÁSTICO!","#9fe4ff");
-      }else if(p.len>=maxLen)p.phase="retract";
-    }else{
-      p.len-=dt*30;
-      if(p.len<=.25)return true;
-    }
     return false;
   }
   if(p.custom==="pedroCar"){
@@ -7337,7 +7335,7 @@ var ACTIONS={
   doidaoCast:{dur:.75,hitAt:.38},
   deskCast:{dur:.90,hitAt:.45},
   ovenCast:{dur:.80,hitAt:.40},
-  elasticCast:{dur:.70,hitAt:.35},
+  taserCast:{dur:.45,hitAt:.20},
   handSlapCast:{dur:.55,hitAt:.27},
   profXCast:{dur:.90,hitAt:.45},
   carKickCast:{dur:.80,hitAt:.40},
@@ -7350,7 +7348,7 @@ var ACTIONS={
 var ELEMENT_COLORS={fire:0xffc23a,ice:0xbdefff,water:0x37c8e8,laser:0xff3b30,
   shield:0xffd23a,sound:0xb78cff,light:0xffe95a,rock:0xc98a5a,shock:0xffe93a,
   explosion:0xff7a3a,book:0xff4f9a,nature:0x58d68a,metal:0xdfe9f5,wind:0x3fe0c0,
-  bull:0xc98a5a,gun:0xffd23a,ficha:0x58d68a,phone:0x37c8e8,elastic:0x37c8e8,
+  bull:0xc98a5a,gun:0xffd23a,ficha:0x58d68a,phone:0x37c8e8,taser:0xffe93a,
   mind:0xb78cff,bottle:0x2e8a4a,fish:0x37c8e8};
 /* Cabeçada do José Willian: desliza para frente a distância de 2
    personagens em pé lado a lado. A largura de colisão de um lutador é
@@ -7367,14 +7365,16 @@ function powerCooldown(f){
     "anna-livros":.95,"welder-tiro":.70,"caua-ficha":.90,"junio-celular":1.0,
     "pedro-garrafa":3.0,   /* garrafa: recarga de 3s após arremessar */
     "marcus-choque":1.05,"joao-peixe":1.0,"jose-boi":HEADBUTT_COOLDOWN,
-    "rodrigo-maozada":.95,"warlen-elastico":.85};
+    "rodrigo-maozada":.95};
   var cd=map[f.skin.id]||1.15;
   if(f.skin.id==="jose-boi")return cd;   /* cabeçada: 2,0s fixos */
   return f.kimonoT>0?cd/2:cd;
 }
 function canUsePower(f){
   if(f.deskT>0)return f.fichaCD<=0;
-  if(f.ovenT>0)return f.ropeCD<=0;
+  if(f.ovenT>0)return !f.ropeThrown&&f.ropeCD<=0;   /* corda: 1 vez só */
+  if(f.skin.id==="warlen-taser")
+    return f.taserFistT<=0&&f.taserCD<=0&&f.taserHandT<=0;
   if(f.rodT>0)return !f.rodSlamming&&f.rodCD<=0;
   if(f.skin.id==="victor-rhema")return f.handsCD<=0;
   if(f.skin.id==="ludmilla-lud")return f.shieldCD<=0;
@@ -7430,7 +7430,7 @@ function tryAction(f,type){
       SFX.book();return;
     }
     if(f.ovenT>0){
-      if(f.ropeCD>0)return;
+      if(f.ropeThrown||f.ropeCD>0)return;   /* só atira a corda 1 vez */
       f.action="ropeCast";f.actionT=0;f.hitDone=false;f.ropeCD=.85;
       SFX.chain();return;
     }
@@ -7452,9 +7452,18 @@ function tryAction(f,type){
       f.action="handSlapCast";f.actionT=0;f.hitDone=false;
       f.powerCD=powerCooldown(f);SFX.swing(false);return;
     }
-    if(f.skin.id==="warlen-elastico"){
-      f.action="elasticCast";f.actionT=0;f.hitDone=false;f.elasticKind="power";
-      f.powerCD=powerCooldown(f);SFX.swing(false);return;
+    if(f.skin.id==="warlen-taser"){
+      /* poder Taser: punhos elétricos por 2s (soco que acerta paralisa
+         0,5s); recarga de 2s só depois que o efeito acaba */
+      if(f.taserHandT>0)return;
+      if(f.taserFistT>0)return;
+      if(f.taserCD>0){deniedPower(f,"TASER",f.taserCD);return;}
+      f.action="taserCast";f.actionT=0;f.hitDone=true;
+      f.taserFistT=2;
+      SFX.shock();
+      burst(f.x+f.facing*.4,f.y+f.char.cfg.height*.68,.32,34,0xffe93a,2.4,.5,.7,0);
+      dmgNumber(f.x,f.y+f.char.cfg.height+.3,"PUNHOS TASER 2s!","#ffff8a");
+      return;
     }
     if(f.skin.id==="caua-ficha"){
       f.action="fichaCast";f.actionT=0;f.hitDone=false;
@@ -7575,9 +7584,13 @@ function tryAction(f,type){
     }else if(id==="junio-celular"){
       f.action="ovenCast";SFX.fire();
       dmgNumber(f.x,f.y+f.char.cfg.height+.3,"FORNO A 1000°!","#ffb03a");
-    }else if(id==="warlen-elastico"){
-      f.action="elasticCast";f.elasticKind="special";SFX.wind();
-      dmgNumber(f.x,f.y+f.char.cfg.height+.3,"HOMEM ELÁSTICO 8s!","#9fe4ff");
+    }else if(id==="warlen-taser"){
+      /* especial Taser: aparelho na mão por até 8s ou até acertar um
+         soco (paralisa 4s e encerra ali) */
+      f.action="taserCast";f.hitDone=true;f.taserHandT=8;f.taserFistT=0;
+      SFX.shock();
+      burst(f.x+f.facing*.45,f.y+f.char.cfg.height*.68,.32,46,0xffe93a,2.8,.6,.8,0);
+      dmgNumber(f.x,f.y+f.char.cfg.height+.3,"TASER NA MÃO 8s!","#ffff8a");
     }else if(id==="rodrigo-maozada"){
       f.action="profXCast";SFX.light();
       dmgNumber(f.x,f.y+f.char.cfg.height+.3,"PROFESSOR X!","#e2d4ff");
@@ -7635,6 +7648,24 @@ function checkHeadbuttHits(f){
   }
   return connected;
 }
+/* Taser do Warlen: soco que conecta (sem defesa) paralisa o
+   adversário — 0,5s no poder, 4s no especial, que encerra no acerto.
+   Soco defendido não paralisa (onHit não roda em golpe bloqueado). */
+function taserParalyze(attacker,target,secs){
+  if(!target||target.ko||target.hp<=0)return;
+  target.paralyzedT=Math.max(target.paralyzedT,secs);
+  target.action=null;target.stun=0;target.blocking=false;
+  target.crouching=false;target.vx=0;target.moving=0;
+  SFX.shock();
+  burst(target.x,target.y+target.char.cfg.height*.6,.34,36,0xffe93a,2.8,.55,.8,0);
+  burst(target.x,target.y+target.char.cfg.height*.6,.34,18,0xbffcff,2.0,.45,.6,0);
+  dmgNumber(target.x,target.y+target.char.cfg.height+.3,
+    "PARALISADO "+secs.toString().replace(".",",")+"s!","#ffff8a");
+  if(secs>=4&&attacker.taserHandT>0){
+    attacker.taserHandT=0;   /* acertou: o taser some e o especial encerra */
+    dmgNumber(attacker.x,attacker.y+attacker.char.cfg.height+.3,"TASER ACERTOU!","#ffff8a");
+  }
+}
 function updateAction(f,dt){
   if(!f.action)return;
   var opp=opponentOf(f);
@@ -7644,10 +7675,7 @@ function updateAction(f,dt){
   if(f.action==="headbuttCast")checkHeadbuttHits(f);
   if(!f.hitDone&&f.actionT>=def.hitAt){
     f.hitDone=true;
-    if((f.action==="punch"||f.action==="kick")&&f.elasticT>0){
-      /* Homem Elástico: o golpe estica até o outro lado, indefensável */
-      spawnElastic(f,f.action);SFX.swing(f.action==="kick");
-    }else if(f.action==="punch"||f.action==="kick"){
+    if(f.action==="punch"||f.action==="kick"){
       var reach=(f.action==="punch"?f.char.reach:def.range);
       /* Arena: o golpe pega todo alvo válido no alcance (aliado sem fogo
          amigo fica de fora); X1: só o rival, como sempre. */
@@ -7655,6 +7683,11 @@ function updateAction(f,dt){
       var metalMul=1;
       if(f.metalBodyT>0)metalMul=MARCELO_METAL_MULTIPLIER;
       else if(f.action==="punch"&&f.metalArmsT>0)metalMul=MARCELO_METAL_MULTIPLIER;
+      /* Warlen: soco com taser (poder = paralisa 0,5s; especial com o
+         aparelho na mão = paralisa 4s e encerra). Só em soco que
+         conecta sem defesa (onHit não roda em golpe defendido). */
+      var taserSecs=f.action==="punch"?(f.taserHandT>0?4:(f.taserFistT>0?.5:0)):0;
+      var taserUsed=false;
       meleeTargets.forEach(function(target){
         var dist=Math.abs(target.x-f.x);
         var heightOk=Math.abs(target.y-f.y)<1.05;
@@ -7670,7 +7703,11 @@ function updateAction(f,dt){
             {melee:true,strike:f.action,knock:f.action==="kick"?.4:.22,heavy:f.action==="kick"||metalMul>1,
              stun:f.action==="kick"?.42:.3,
              meterFraction:f.metalBodyT>0?1/metalMul:1,
-             color:ELEMENT_COLORS[f.char.element]||0xffd98a});
+             color:taserSecs?0xffe93a:(ELEMENT_COLORS[f.char.element]||0xffd98a),
+             onHit:taserSecs?function(t){
+               if(taserSecs>=4&&taserUsed)return;   /* aparelho: 1 acerto só */
+               taserUsed=true;taserParalyze(f,t,taserSecs);
+             }:undefined});
         }
       });
     }else if(f.action==="handSlapCast"){
@@ -7690,11 +7727,6 @@ function updateAction(f,dt){
           dmgNumber(target.x,target.y+target.char.cfg.height+.3,"MÃOZADA NA CARA!","#e2d4ff");
         }
       });
-    }else if(f.action==="elasticCast"){
-      if(f.elasticKind==="special"){
-        f.elasticT=8;f.elasticKind=null;
-        burst(f.x,f.y+f.char.cfg.height*.55,.3,44,0x37c8e8,2.8,.6,.8,1);
-      }else spawnElastic(f,"power");
     }else if(f.action==="fichaCast"){
       if(f.deskT>0){
         /* rajada indefensável, trajetória curva e alcance limitado */
@@ -7707,6 +7739,7 @@ function updateAction(f,dt){
         SFX.book();
       }else spawnFicha(f,false,6);
     }else if(f.action==="ropeCast"){
+      f.ropeThrown=1;   /* a única corda saiu de verdade */
       spawnRope(f);
     }else if(f.action==="hookCast"){
       spawnHook(f);
@@ -7771,9 +7804,9 @@ function updateAction(f,dt){
       SFX.wind();
     }else if(f.action==="ovenCast"){
       var oTarget=enemiesFront(f,14)[0]||opp;
-      f.ovenT=8;f.ropeCD=.2;
+      f.ovenT=8;f.ropeCD=.2;f.ropeThrown=0;
       spawnOven(f,oTarget);
-      dmgNumber(f.x,f.y+f.char.cfg.height+.3,"USE O PODER: JOGUE A CORDA!","#ffb03a");
+      dmgNumber(f.x,f.y+f.char.cfg.height+.3,"USE O PODER: JOGUE A CORDA (1 VEZ)!","#ffb03a");
     }else if(f.action==="profXCast"){
       var pxTarget=enemiesFront(f,6.5)[0];
       if(!pxTarget){
@@ -8361,8 +8394,10 @@ function aiIntent(f,opp,dt){
     return it;
   }
   if(f.ovenT>0){
-    it.move=dist<1.6?-dir:0;
-    if(f.ropeCD<=0&&!f.action&&Math.random()<.85)it.power=true;
+    /* corda é 1 vez só: o bot posiciona e só joga com chance de acertar */
+    it.move=dist<1.8?-dir:(dist>6.5?dir:0);
+    if(!f.ropeThrown&&f.ropeCD<=0&&!f.action&&dist>=1.8&&dist<=6.5&&
+       Math.abs(opp.y-f.y)<.8&&Math.random()<.5)it.power=true;
     return it;
   }
   if(f.rodT>0&&!f.rodSlamming){
@@ -8370,10 +8405,10 @@ function aiIntent(f,opp,dt){
     if(f.rodCD<=0&&!f.action&&dist>=2.1&&dist<=5.4)it.power=true;
     return it;
   }
-  if(f.elasticT>0&&!f.action&&dist>1.35&&Math.random()<dt*([1.4,2.2,3.2][difficulty]||2)){
-    var er=Math.random();
-    if(er<.45)it.punch=true;else if(er<.75)it.kick=true;
-    else if(canUsePower(f))it.power=true;
+  if(f.taserHandT>0||f.taserFistT>0){
+    /* taser ativo: encosta e soca para paralisar */
+    it.move=dist>1.0?dir:0;
+    if(!f.action&&dist<=1.12&&Math.random()<dt*([3,5,7][difficulty]||5))it.punch=true;
     return it;
   }
   var diff=(arena.active&&typeof f.botLevel==="number")?f.botLevel:difficulty;
@@ -8497,7 +8532,7 @@ function aiIntent(f,opp,dt){
     else if(id==="welder-tiro")specialOk=dist>1.4;
     else if(id==="caua-ficha")specialOk=dist>1.2&&f.deskT<=0;
     else if(id==="junio-celular")specialOk=dist>1.3&&f.ovenT<=0;
-    else if(id==="warlen-elastico")specialOk=f.elasticT<=0;
+    else if(id==="warlen-taser")specialOk=dist<3.4&&f.taserHandT<=0;
     else if(id==="rodrigo-maozada")specialOk=dist<=6.2&&dist>.9;
     else if(id==="pedro-garrafa")specialOk=dist>1.5;
     else if(id==="marcus-choque")specialOk=dist<=7.8&&dist>.9&&opp.rootedT<=0;
@@ -8506,6 +8541,9 @@ function aiIntent(f,opp,dt){
   }
   /* poderes de ativação ao encostar: mãos de fogo, metal, escudo */
   if(f.skin.id==="jose-boi"&&canUsePower(f)&&dist<2.25&&isGrounded(f)&&Math.random()<aggr){
+    it.power=true;return it;
+  }
+  if(f.skin.id==="warlen-taser"&&canUsePower(f)&&dist<2.1&&Math.random()<aggr){
     it.power=true;return it;
   }
   if(f.skin.id==="rodrigo-maozada"&&canUsePower(f)&&dist<1.9&&Math.random()<aggr){
@@ -8521,7 +8559,7 @@ function aiIntent(f,opp,dt){
     f.aiT=react*rand(.7,1.3);
     var r=Math.random();
     var ranged=f.skin.id!=="victor-rhema"&&f.skin.id!=="ludmilla-lud"&&f.skin.id!=="marcelo-marcelao"&&
-      f.skin.id!=="jose-boi"&&f.skin.id!=="rodrigo-maozada";
+      f.skin.id!=="jose-boi"&&f.skin.id!=="rodrigo-maozada"&&f.skin.id!=="warlen-taser";
     if(dist>2.6){
       f.aiMove=dir;
       if(r<aggr*.55&&canUsePower(f)&&ranged)it.power=true;
@@ -8761,7 +8799,11 @@ function updateFighter(f,opp,intent,dt){
       }
     }
     f.ovenPullT-=dt;
-    if(f.ovenPullT<=0){f.ovenPullT=0;f.ovenPullSrc=null;f.ovenPullHit=false;f.vy=0;}
+    if(f.ovenPullT<=0){
+      var opSrc=f.ovenPullSrc;
+      f.ovenPullT=0;f.ovenPullSrc=null;f.ovenPullHit=false;f.vy=0;
+      if(opSrc&&opSrc.ovenT>0){opSrc.ovenT=0;opSrc.ovenEnt=null;opSrc.ropeCD=0;}
+    }
     return;
   }
   if(f.frozenT>0){f.moving=0;f.blocking=false;f.crouching=false;return;}
@@ -9403,7 +9445,7 @@ function targetPose(f){
       p.shRz=lerp(.55,2.65,castE);p.shRx=.3;p.elRz=lerp(2.15,.35,castE);
       p.torsoZ=lerp(-.10,.10,castE);p.headZ=lerp(.05,-.24,castE);
       p.hipsDy=.04*castE;p.hipLz=.44;p.kneeLz=-.54;p.hipRz=-.4;p.kneeRz=-.4;
-    }else if(f.action==="bullCast"||f.action==="elasticCast"){
+    }else if(f.action==="bullCast"||f.action==="taserCast"){
       var bE=snapCurve(ph,.5);
       p.shLz=lerp(.95,1.6,bE);p.shLx=-.1;p.elLz=lerp(2.0,.06,bE);
       p.shRz=lerp(.55,1.5,bE);p.shRx=.1;p.elRz=lerp(2.15,.1,bE);
@@ -9579,9 +9621,16 @@ function updateStatusVisuals(f,dt){
   if(m.pistol)m.pistol.visible=f.skin.id==="welder-tiro"&&
     (f.action==="power"||f.action==="doidaoCast");
   if(m.fishingRod)m.fishingRod.visible=f.rodT>0||f.action==="rodCast"||f.action==="hookCast";
-  if(m.ropeCoil)m.ropeCoil.visible=f.ovenT>0||f.action==="ropeCast";
-  if(f.elasticT>0&&Math.random()<dt*18)
-    spawnP(f.x+rand(-.35,.35),f.y+rand(.1,f.char.cfg.height),.3,rand(-.6,.6),rand(.4,1.1),0,.4,0x37c8e8,-.5);
+  if(m.ropeCoil)m.ropeCoil.visible=(f.ovenT>0&&!f.ropeThrown)||f.action==="ropeCast";
+  if(m.taser)m.taser.visible=f.taserHandT>0||f.action==="taserCast";
+  if(m.taserArc&&m.taser&&m.taser.visible){
+    m.taserArc.visible=Math.random()<.82;   /* arco piscando */
+    var taScale=rand(.75,1.3);m.taserArc.scale.set(taScale,taScale,taScale);
+    m.taserArc.rotation.x=rand(-.6,.6);
+  }
+  if((f.taserFistT>0||f.taserHandT>0)&&Math.random()<dt*34)
+    spawnP(f.x+f.facing*rand(.15,.6),f.y+f.char.cfg.height*rand(.5,.85),.34,
+      rand(-.8,.8),rand(-.3,.9),0,rand(.1,.28),Math.random()<.5?0xffe93a:0xbffcff,0);
   if(f.psyLevT>0||f.profXT>0){
     if(Math.random()<dt*22)
       spawnP(f.x+rand(-.4,.4),f.y+rand(.05,f.char.cfg.height),.3,rand(-.5,.5),rand(.4,1.1),0,.45,0xb78cff,-.5);
@@ -9620,104 +9669,6 @@ function updateStatusVisuals(f,dt){
           (f.kimonoT>0?6:(f.metalBodyT>0||f.metalArmsT>0?5:(f.visorT>0?6:
             (f.action==="windCrushCast"||f.levitateT>0?8:0)))))))))));
   if(arena.active)m.aura.visible=m.aura.intensity>0;
-}
-/* Homem Elástico do Warlen: quem estica é o braço/perna DELE, com a
-   mão/pé dele na ponta — nenhum membro novo. Só o comprimento dos
-   segmentos existentes alonga (cápsula mais longa, mesmo raio);
-   a grossura e o tamanho da mão/pé ficam exatamente os de sempre.
-   O comprimento vem da entidade elástica (local ou do snapshot do
-   anfitrião no convidado), então recolher é só ela encurtar. */
-/* Alongar um segmento sem afinar nem engrossar: em vez de escalar a
-   cápsula (o que esticaria as pontas arredondadas e afunilaria o
-   membro), troca a geometria por outra cápsula do MESMO raio e
-   comprimento maior — só o comprimento muda, a grossura é a de sempre. */
-function stretchCapsule(seg,factor){
-  if(!seg)return;
-  seg.scale.set(1,1,1);
-  if(!seg.userData.capR)return;
-  var last=seg.userData.stretchFactor||1;
-  if(Math.abs(factor-last)<.02&&!(factor===1&&last!==1))return;
-  seg.userData.stretchFactor=factor;
-  var old=seg.geometry;
-  seg.geometry=new THREE.CapsuleGeometry(seg.userData.capR,
-    Math.max(.01,seg.userData.capLen*factor-2*seg.userData.capR),6,14);
-  if(old)old.dispose();
-}
-function setArmStretch(arm,factor){
-  if(!arm||!arm.upper)return;
-  stretchCapsule(arm.upper,factor);
-  arm.upper.position.y=arm.upperY*factor;
-  if(arm.skinUp){
-    stretchCapsule(arm.skinUp,factor);
-    arm.skinUp.position.y=-arm.upLen*.68*factor;
-  }
-  arm.el.position.y=-arm.upLen*factor;
-  stretchCapsule(arm.fore,factor);
-  arm.fore.position.y=-arm.foLen/2*factor;
-  if(arm.cuff)arm.cuff.position.y=arm.cuffY*factor;
-  arm.hand.position.y=-arm.foLen*factor;
-  arm.hand.scale.set(1,1,1);   /* mão no tamanho normal */
-}
-function setLegStretch(leg,factor){
-  if(!leg||!leg.thigh)return;
-  stretchCapsule(leg.thigh,factor);
-  leg.thigh.position.y=-leg.thLen/2*factor;
-  leg.knee.position.y=-leg.thLen*factor;
-  stretchCapsule(leg.shin,factor);
-  leg.shin.position.y=-leg.shLen/2*factor;
-  if(leg.flare){
-    leg.flare.scale.set(1,factor,1);
-    leg.flare.position.y=-leg.shLen*.72*factor;
-  }
-  leg.foot.position.y=-leg.shLen*factor;
-  leg.foot.scale.set(1,1,1);   /* pé no tamanho normal */
-}
-function elasticStretchFor(f){
-  var best=null;
-  for(var i=0;i<projectiles.length;i++){
-    var p=projectiles[i];
-    if(p.custom==="elastic"&&p.owner===f&&(!best||p.len>best.len))
-      best={len:p.len,kind:p.elasticKind};
-  }
-  if(best)return best;
-  /* convidado: a entidade vem do snapshot (dono = índice do lutador) */
-  if(typeof online!=="undefined"&&online.guestProj){
-    var idx=arena.active?AF.indexOf(f):F.indexOf(f);
-    for(var gid in online.guestProj){
-      var gp=online.guestProj[gid];
-      if(gp.visual==="elasticArm"&&gp.owner===idx&&(!best||gp.len>best.len))
-        best={len:gp.len,kind:gp.elasticKind||"power"};
-    }
-  }
-  return best;
-}
-function applyElasticStretch(f){
-  var m=f.model;
-  setArmStretch(m.armL,1);setArmStretch(m.armR,1);
-  setLegStretch(m.legL,1);setLegStretch(m.legR,1);
-  var st=elasticStretchFor(f);
-  if(!st)return;
-  /* O corpo fica virado 0,30 rad para a câmera (root.rotation.y); num
-     braço/perna de vários metros isso jogaria a ponta para a frente da
-     tela, longe do rival. Compensa o giro no tronco/quadril para o
-     membro esticado apontar reto para o adversário, na horizontal. */
-  if(st.kind==="kick"){
-    var leg=m.legL,legNormal=leg.thLen+leg.shLen;
-    var legWant=.35+st.len;   /* pé na ponta do alcance do golpe */
-    setLegStretch(leg,Math.max(1,legWant/legNormal));
-    m.hips.rotation.y=.30;m.torso.rotation.y=0;
-    leg.hip.rotation.z=1.55;leg.hip.rotation.x=0;
-    leg.knee.rotation.z=0;
-    leg.foot.rotation.z=-1.20;
-  }else{
-    var arm=m.armL,armNormal=arm.upLen+arm.foLen;
-    var armWant=.30+st.len;   /* punho na ponta do alcance do golpe */
-    setArmStretch(arm,Math.max(1,armWant/armNormal));
-    m.torso.rotation.y=.30-m.hips.rotation.y;
-    m.torso.rotation.z=-.16;
-    arm.sh.rotation.z=1.72;arm.sh.rotation.x=0;
-    arm.el.rotation.z=0;
-  }
 }
 function applyPose(f,dt){
   var m=f.model;
@@ -9783,7 +9734,6 @@ function applyPose(f,dt){
   m.legL.foot.rotation.z=-(p.hipLz+p.kneeLz)*.8;
   m.legR.hip.rotation.z=p.hipRz;m.legR.knee.rotation.z=p.kneeRz;
   m.legR.foot.rotation.z=-(p.hipRz+p.kneeRz)*.8;
-  applyElasticStretch(f);
   /* brilho de impacto / corpo incendiado */
   var flash=f.flashT>0?.5:0,ig=f.ignitedT>0;
   for(var i=0;i<f.mats.length;i++){
@@ -9862,9 +9812,12 @@ function chipsHTML(f,opp){
   if(f.action==="windCrushCast")h+='<span class="chip status">LEVITAR E ESMAGAR!</span>';
   if(f.slowT>0)h+='<span class="chip slow">LENTO −40% · '+fmtT(f.slowT)+'</span>';
   /* RLAP — novos personagens */
-  if(f.elasticT>0)h+='<span class="chip status">HOMEM ELÁSTICO '+fmtT(f.elasticT)+' · GOLPES INDEFENSÁVEIS</span>';
+  if(f.taserHandT>0)h+='<span class="chip electric">TASER NA MÃO '+fmtT(f.taserHandT)+' · SOCO PARALISA 4s</span>';
+  else if(f.taserFistT>0)h+='<span class="chip electric">PUNHOS TASER '+fmtT(f.taserFistT)+' · SOCO PARALISA 0,5s</span>';
+  else if(f.skin.id==="warlen-taser"&&f.taserCD>0)
+    h+='<span class="chip cooldown">TASER: RECARGA '+fmtT(f.taserCD)+'</span>';
   if(f.deskT>0)h+='<span class="chip status">INSCRIÇÕES ABERTAS '+fmtT(f.deskT)+' · PODER = RAJADA DE FICHAS</span>';
-  if(f.ovenT>0)h+='<span class="chip ignite">FORNO A 1000° '+fmtT(f.ovenT)+' · PODER = CORDA</span>';
+  if(f.ovenT>0)h+='<span class="chip ignite">FORNO A 1000° '+fmtT(f.ovenT)+(f.ropeThrown?' · CORDA JOGADA!':' · PODER = CORDA (1 VEZ)')+'</span>';
   if(f.rodT>0)h+='<span class="chip water">'+(f.rodSlamming?'PESCARIA · FISGADO!':'PESCARIA '+fmtT(f.rodT)+' · PODER = LANÇAR ANZOL')+'</span>';
   if(f.guardBreakT>0)h+='<span class="chip invert">SEM DEFESA '+fmtT(f.guardBreakT)+'</span>';
   if(f.psyLevT>0)h+='<span class="chip status">LEVITANDO '+fmtT(f.psyLevT)+' · PÁSSAROS-LIVRO!</span>';
@@ -12527,8 +12480,8 @@ function applyGuestSnapshot(dt){
     f.metalBodyT=Math.max(0,(s.metalBodyT||0)-age);f.powerCD=Math.max(0,(s.powerCD||0)-age);
     f.crouching=!!s.crouching;f.lowStrike=!!s.lowStrike;
     f.levitateT=Math.max(0,(s.levitateT||0)-age);f.crushFxT=Math.max(0,(s.crushFxT||0)-age);
-    ["elasticT","deskT","ovenT","rodT","guardBreakT","psyGlassesT","psyLevT",
-     "fishSlamT","hairHoldT","ovenPullT","profXT","speechT","fichaCD","ropeCD","rodCD","headbuttSlideLeft","rodSlamming"]
+    ["taserFistT","deskT","ovenT","rodT","guardBreakT","psyGlassesT","psyLevT",
+     "fishSlamT","hairHoldT","ovenPullT","profXT","speechT","fichaCD","ropeCD","rodCD","headbuttSlideLeft","rodSlamming","taserHandT","taserCD","ropeThrown"]
      .forEach(function(k){f[k]=Math.max(0,(s[k]||0)-age);});
     f.burns=(s.burns||[]).map(function(b){
       return {rate:b.rate,t:Math.max(0,b.t-age),tick:0,ticksLeft:Math.ceil(Math.max(0,b.t-age)),tag:b.tag};
@@ -12613,15 +12566,6 @@ function applyGuestSnapshot(dt){
       gp.group.scale.x=p.dir;
     if(p.dir&&["hairGrab","rope"].indexOf(p.visual)>=0)
       gp.group.scale.x=p.dir*Math.max(.2,p.len||.4);
-    if(p.visual==="elasticArm"){
-      /* sem membro novo no convidado: o braço/perna do Warlen estica
-         em applyElasticStretch a partir destes dados do snapshot */
-      gp.group.visible=false;
-      gp.owner=p.owner;gp.len=p.len||.25;
-      gp.elasticKind=p.kind==="common"?"power":
-        ((p.vy||0)>=1.5?"kick":((p.vy||0)>=.5?"punch":
-          (gp.elasticKind||(((arena.active?AF[p.owner]:F[p.owner])||{}).action==="kick"?"kick":"punch"))));
-    }
     if(p.visual==="car"){
       /* porta do carro do Pedro no convidado: p.len traz o estado
          (0 fechada, 0..1 quebrando/voando, 1 quebrada) */
@@ -12645,7 +12589,7 @@ function applyGuestSnapshot(dt){
     g.group.position.y=lerp(g.group.position.y,g.ty,k);
     g.spin+=dt*9;
     if(["bird","wave","car","roots","eyeLaser","lightBeam","bull","bookBird",
-        "oven","deskSet","elasticArm","hairGrab","rope","bullet","fireBullet","fish"].indexOf(g.visual)<0){
+        "oven","deskSet","hairGrab","rope","bullet","fireBullet","fish"].indexOf(g.visual)<0){
       g.group.rotation.z=g.spin;g.group.rotation.y=g.spin*.7;
     }
     if((g.visual==="bird"||g.visual==="bookBird")&&g.group.userData.wings)
@@ -12660,7 +12604,7 @@ function applyGuestSnapshot(dt){
     if(g.visual==="car"&&g.group.userData.wheels)
       g.group.userData.wheels.forEach(function(w){w.rotation.z-=g.vx*dt*2.6;});
     var gcols=projectileParticles(g.visual);
-    for(var t=0;t<(g.visual==="elasticArm"?0:3);t++)
+    for(var t=0;t<3;t++)
       spawnP(g.group.position.x+rand(-.12,.12),g.group.position.y+rand(-.12,.12),rand(-.1,.18),
         -g.vx*.14+rand(-.3,.3),rand(-.2,.7),rand(-.2,.2),rand(.3,.6),
         gcols[t],g.visual==="fire"?-1.4:2.0);
@@ -13441,8 +13385,8 @@ function aoApplySnapshot(dt){
     f.metalBodyT=Math.max(0,(s.metalBodyT||0)-age);f.powerCD=Math.max(0,(s.powerCD||0)-age);
     f.crouching=!!s.crouching;f.lowStrike=!!s.lowStrike;
     f.levitateT=Math.max(0,(s.levitateT||0)-age);f.crushFxT=Math.max(0,(s.crushFxT||0)-age);
-    ["elasticT","deskT","ovenT","rodT","guardBreakT","psyGlassesT","psyLevT",
-     "fishSlamT","hairHoldT","ovenPullT","profXT","speechT","fichaCD","ropeCD","rodCD","headbuttSlideLeft","rodSlamming"]
+    ["taserFistT","deskT","ovenT","rodT","guardBreakT","psyGlassesT","psyLevT",
+     "fishSlamT","hairHoldT","ovenPullT","profXT","speechT","fichaCD","ropeCD","rodCD","headbuttSlideLeft","rodSlamming","taserHandT","taserCD","ropeThrown"]
      .forEach(function(k){f[k]=Math.max(0,(s[k]||0)-age);});
     f.burns=(s.burns||[]).map(function(b){
       return {rate:b.rate,t:Math.max(0,b.t-age),tick:0,
@@ -13485,15 +13429,6 @@ function aoApplySnapshot(dt){
       gp.group.scale.x=p.dir;
     if(p.dir&&["hairGrab","rope"].indexOf(p.visual)>=0)
       gp.group.scale.x=p.dir*Math.max(.2,p.len||.4);
-    if(p.visual==="elasticArm"){
-      /* sem membro novo no convidado: o braço/perna do Warlen estica
-         em applyElasticStretch a partir destes dados do snapshot */
-      gp.group.visible=false;
-      gp.owner=p.owner;gp.len=p.len||.25;
-      gp.elasticKind=p.kind==="common"?"power":
-        ((p.vy||0)>=1.5?"kick":((p.vy||0)>=.5?"punch":
-          (gp.elasticKind||(((arena.active?AF[p.owner]:F[p.owner])||{}).action==="kick"?"kick":"punch"))));
-    }
     if(p.visual==="car"){
       /* porta do carro do Pedro no convidado: p.len traz o estado
          (0 fechada, 0..1 quebrando/voando, 1 quebrada) */
@@ -13517,7 +13452,7 @@ function aoApplySnapshot(dt){
     g.group.position.y=lerp(g.group.position.y,g.ty,k);
     g.spin+=dt*9;
     if(["bird","wave","car","roots","eyeLaser","lightBeam","bull","bookBird",
-        "oven","deskSet","elasticArm","hairGrab","rope","bullet","fireBullet","fish"].indexOf(g.visual)<0){
+        "oven","deskSet","hairGrab","rope","bullet","fireBullet","fish"].indexOf(g.visual)<0){
       g.group.rotation.z=g.spin;g.group.rotation.y=g.spin*.7;
     }
     if((g.visual==="bird"||g.visual==="bookBird")&&g.group.userData.wings)
@@ -13532,7 +13467,7 @@ function aoApplySnapshot(dt){
     if(g.visual==="car"&&g.group.userData.wheels)
       g.group.userData.wheels.forEach(function(w){w.rotation.z-=g.vx*dt*2.6;});
     var gcols=projectileParticles(g.visual);
-    for(var t=0;t<(g.visual==="elasticArm"?0:2);t++)
+    for(var t=0;t<2;t++)
       spawnP(g.group.position.x+rand(-.12,.12),g.group.position.y+rand(-.12,.12),rand(-.1,.18),
         -g.vx*.14+rand(-.3,.3),rand(-.2,.7),rand(-.2,.2),rand(.3,.6),
         gcols[t],g.visual==="fire"?-1.4:2);
