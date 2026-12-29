@@ -10,6 +10,8 @@
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{height:100%;height:100dvh;overflow:hidden;overscroll-behavior:none;background:#0a0d1c;font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;color:var(--ink);user-select:none;-webkit-user-select:none}
   #game{position:fixed;inset:0}
+  #game::after{content:"";position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(ellipse 92% 86% at 50% 44%,transparent 58%,rgba(4,6,18,.38) 100%)}
   canvas{display:block;touch-action:none}
   #err{position:fixed;left:10px;right:10px;top:70px;z-index:99;background:#5a0f14;color:#fff;padding:10px 14px;border-radius:8px;font-size:13px;display:none;white-space:pre-wrap}
   #hud{position:fixed;top:0;left:0;right:0;z-index:20;padding:calc(8px + env(safe-area-inset-top,0px)) 12px 0;pointer-events:none;display:none}
@@ -199,9 +201,9 @@
   @media (orientation:landscape) and (max-height:520px){#touch{--tbtn-base:clamp(44px,12.5vh,56px)}}
   .tmove{flex:none;display:flex;align-items:flex-end}
   #arrowPad{display:grid;grid-template-columns:var(--tbtn) var(--tbtn);grid-template-rows:var(--tbtn) var(--tbtn);gap:8px}
-  #arrowPad [data-t="crouch"]{grid-column:1/3;grid-row:1;justify-self:center}
-  #arrowPad [data-t="left"]{grid-column:1;grid-row:2}
-  #arrowPad [data-t="right"]{grid-column:2;grid-row:2}
+  #arrowPad [data-t="left"]{grid-column:1;grid-row:1}
+  #arrowPad [data-t="right"]{grid-column:2;grid-row:1}
+  #arrowPad [data-t="crouch"]{grid-column:1/3;grid-row:2;justify-self:center}
   .tcenter{flex:none;display:flex;flex-direction:column;gap:8px;align-items:center}
   .tright{flex:none;position:relative;width:calc(var(--tbtn)*2.3);height:calc(var(--tbtn)*2.6)}
   .tright .tbtn{position:absolute}
@@ -1062,7 +1064,7 @@
       <button type="button" class="move-opt" data-move="analog4" aria-pressed="false">◎ ANALÓGICO 4 DIREÇÕES</button>
       <button type="button" class="move-opt" data-move="analogH" aria-pressed="false">◀◎▶ ANALÓGICO ESQUERDA/DIREITA</button>
     </span>
-    <span class="ms-hint">A escolha fica salva neste aparelho e vale para as próximas lutas (local e online). Também dá para trocar na tela de pausa. No <b>4 direções</b>, empurrar para cima pula (e de novo no ar faz o pulo duplo) e para baixo <b>agacha</b>. No <b>esquerda/direita</b>, o analógico anda para os lados e para baixo <b>agacha</b> — para pular e defender use os botões PULO ×2 e DEFESA. Nas <b>setas</b>, a seta ▼ acima das setas laterais <b>agacha</b>.</span>
+    <span class="ms-hint">A escolha fica salva neste aparelho e vale para as próximas lutas (local e online). Também dá para trocar na tela de pausa. No <b>4 direções</b>, empurrar para cima pula (e de novo no ar faz o pulo duplo) e para baixo <b>agacha</b>. No <b>esquerda/direita</b>, o analógico anda para os lados e para baixo <b>agacha</b> — para pular e defender use os botões PULO ×2 e DEFESA. Nas <b>setas</b>, a seta ▼ abaixo das setas ◀ ▶ <b>agacha</b>.</span>
   </div>
   <div class="move-setting">
     <span class="ms-label">TAMANHO DOS BOTÕES</span>
@@ -1078,7 +1080,7 @@
     <button type="button" class="pad-reset" id="padReset">RESTAURAR PADRÃO</button>
     <div class="pad-status" id="padStatus">Nenhum controle detectado ainda. Conecte o controle no USB do notebook e aperte qualquer botão dele para o navegador reconhecer.</div>
     <div class="pad-grid" id="padGrid"></div>
-    <span class="ms-hint"><b>Para cadastrar:</b> clique numa ação acima e aperte o botão do controle que você quer usar nela (ou empurre a seta/analógico na direção desejada). O cadastro fica <b>salvo neste navegador</b>. Padrão inicial do DualShock: <b>setas ou analógico esquerdo</b> movem, <b>✕ pula</b> (de novo no ar = pulo duplo), <b>↓ agacha</b>, <b>L1 defende</b>, <b>□ soco</b>, <b>○ chute</b>, <b>△ poder</b>, <b>R1 especial</b>, <b>Start pausa</b> e <b>Select</b> troca o zoom do Arena. Se o adaptador USB trocar a ordem dos botões, é só recadastrar aqui. Com <b>dois controles</b> conectados, o primeiro comanda o Jogador 1 e o segundo, o Jogador 2 (mesmo cadastro), valendo no local, no Arena e no online.</span>
+    <span class="ms-hint"><b>Para cadastrar:</b> clique numa ação acima e aperte o botão do controle que você quer usar nela — nas ações de <b>direcional</b> (◀ ▶ ▲ ▼), aperte o <b>direcional (D-pad)</b> do controle na direção desejada, que ele é cadastrado como direcional (também vale empurrar o analógico). O cadastro fica <b>salvo neste navegador</b>. Padrão inicial do DualShock: <b>setas ou analógico esquerdo</b> movem, <b>✕ pula</b> (de novo no ar = pulo duplo), <b>↓ agacha</b>, <b>L1 defende</b>, <b>□ soco</b>, <b>○ chute</b>, <b>△ poder</b>, <b>R1 especial</b>, <b>Start pausa</b> e <b>Select</b> troca o zoom do Arena. Se o adaptador USB trocar a ordem dos botões, é só recadastrar aqui. Com <b>dois controles</b> conectados, o primeiro comanda o Jogador 1 e o segundo, o Jogador 2 (mesmo cadastro), valendo no local, no Arena e no online.</span>
   </div>
   <div class="ctl-grid">
     <div class="ctl-panel fire">
@@ -1107,7 +1109,7 @@
     </div>
     <div class="ctl-panel">
       <h3>NO CELULAR · TOQUE</h3>
-      <div class="ctl-row"><span class="keys"><kbd>◀</kbd> <kbd>▶</kbd> <kbd>▼</kbd></span><span><b>Setas</b> (canto esquerdo): ◀ ▶ movem para trás e para frente; <b>▼ (acima, no meio) agacha</b> — segure para desviar de soco e poder alto e bater baixo com SOCO/CHUTE</span></div>
+      <div class="ctl-row"><span class="keys"><kbd>◀</kbd> <kbd>▶</kbd> <kbd>▼</kbd></span><span><b>Setas</b> (canto esquerdo): ◀ ▶ movem para trás e para frente; <b>▼ (abaixo, no meio) agacha</b> — segure para desviar de soco e poder alto e bater baixo com SOCO/CHUTE</span></div>
       <div class="ctl-row"><span class="keys"><kbd>ANALÓGICO 4 DIR.</kbd></span><span>No lugar das setas: arraste para os lados para mover (quanto mais longe do centro, mais rápido), empurre para <b>cima</b> para pular — volte perto do centro e empurre para cima de novo no ar para o <b>pulo duplo</b> — e para <b>baixo</b> para <b>agachar</b> (defesa é o botão DEFESA)</span></div>
       <div class="ctl-row"><span class="keys"><kbd>ANALÓGICO ◀▶</kbd></span><span>Analógico esquerda/direita: arraste para os lados para andar (quanto mais longe do centro, mais rápido) e para <b>baixo</b> para <b>agachar</b>. Não pula nem defende — use <b>PULO ×2</b> e <b>DEFESA</b></span></div>
       <div class="ctl-row"><span class="keys"><kbd>PODER</kbd></span><span>Poder comum do personagem (centro, botão de cima)</span></div>
@@ -1259,9 +1261,9 @@
 <div id="touch" aria-label="Controles de toque">
   <div class="tmove">
     <div id="arrowPad">
-      <button class="tbtn big" data-t="crouch" aria-label="Agachar">▼</button>
       <button class="tbtn big" data-t="left" aria-label="Mover para a esquerda">◀</button>
       <button class="tbtn big" data-t="right" aria-label="Mover para a direita">▶</button>
+      <button class="tbtn big" data-t="crouch" aria-label="Agachar">▼</button>
     </div>
     <div id="stick" class="hidden" role="application" aria-label="Analógico de movimento: arraste para os lados para mover, empurre para cima para pular e para baixo para agachar">
       <span class="stick-dir sd-up">▲</span>
@@ -1895,7 +1897,7 @@ var renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:"high-perfo
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.6));
 renderer.setSize(viewportW,viewportH);
 renderer.shadowMap.enabled=true;
-renderer.shadowMap.type=THREE.PCFShadowMap;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 if("outputColorSpace" in renderer&&THREE.SRGBColorSpace!==undefined)renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure=1.22;
@@ -1915,14 +1917,73 @@ moonLight.castShadow=true;
 moonLight.shadow.mapSize.set(1024,1024);
 moonLight.shadow.camera.left=-11.25;moonLight.shadow.camera.right=11.25;
 moonLight.shadow.camera.top=9;moonLight.shadow.camera.bottom=-4;
-moonLight.shadow.camera.far=32;moonLight.shadow.bias=-0.0006;
+moonLight.shadow.camera.far=32;moonLight.shadow.bias=-0.0004;moonLight.shadow.normalBias=0.025;moonLight.shadow.radius=4;
 scene.add(moonLight);
 var fireLight=new THREE.PointLight(0xff7a1a,26,17,1.8);fireLight.position.set(-8,2.2,2.6);scene.add(fireLight);
 var iceLight=new THREE.PointLight(0x5fd4ff,26,17,1.8);iceLight.position.set(8,2.2,2.6);scene.add(iceLight);
-var rimLight=new THREE.DirectionalLight(0xffb03a,.55);rimLight.position.set(5,4,-8);scene.add(rimLight);
+var rimLight=new THREE.DirectionalLight(0xffb03a,1.35);rimLight.position.set(5,4.5,-8);scene.add(rimLight);
+/* preenchimento frio vem do hemisphere + ponto azul (sem luz extra, p/ performance) */
 
 function mat(color,rough,metal,extra){var m=new THREE.MeshStandardMaterial({color:color,roughness:rough===undefined?.62:rough,metalness:metal||0});if(extra)for(var k in extra)m[k]=extra[k];return m;}
 function mesh(geo,material,x,y,z,parent){var m=new THREE.Mesh(geo,material);m.position.set(x||0,y||0,z||0);m.castShadow=true;m.receiveShadow=true;if(parent)parent.add(m);return m;}
+/* Textura "hand-painted" procedural (canvas 512): pinceladas largas com
+   variação de cor, no espírito Pixar/Arcane, sem baixar textura pesada.
+   Serve como map (cor) e bumpMap (relevo suave) das superfícies grandes. */
+function paintedTexture(palette,repeat){
+  var c=document.createElement("canvas");c.width=c.height=512;
+  var g=c.getContext("2d");
+  g.fillStyle=palette[0];g.fillRect(0,0,512,512);
+  var seed=7;function rnd(){seed=(seed*16807)%2147483647;return seed/2147483647;}
+  for(var i=0;i<900;i++){
+    g.fillStyle=palette[1+Math.floor(rnd()*(palette.length-1))];
+    g.globalAlpha=.05+rnd()*.13;
+    var x=rnd()*512,y=rnd()*512,w=26+rnd()*110,h=5+rnd()*16,a=(rnd()-.5)*.9;
+    g.save();g.translate(x,y);g.rotate(a);
+    g.beginPath();g.ellipse(0,0,w/2,h/2,0,0,Math.PI*2);g.fill();g.restore();
+  }
+  for(var j=0;j<2600;j++){
+    g.fillStyle=palette[1+Math.floor(rnd()*(palette.length-1))];
+    g.globalAlpha=.05+rnd()*.16;
+    g.fillRect(rnd()*512,rnd()*512,1.6,1.6);
+  }
+  g.globalAlpha=1;
+  var t=new THREE.CanvasTexture(c);
+  t.wrapS=t.wrapT=THREE.RepeatWrapping;
+  if(repeat)t.repeat.set(repeat,repeat);
+  if("colorSpace" in t&&THREE.SRGBColorSpace!==undefined)t.colorSpace=THREE.SRGBColorSpace;
+  t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy?renderer.capabilities.getMaxAnisotropy():1);
+  return t;
+}
+var _blobTex=null;
+function blobShadowTexture(){
+  if(_blobTex)return _blobTex;
+  var c=document.createElement("canvas");c.width=c.height=128;
+  var g=c.getContext("2d");
+  var gr=g.createRadialGradient(64,64,4,64,64,62);
+  gr.addColorStop(0,"rgba(0,0,0,.85)");gr.addColorStop(.55,"rgba(0,0,0,.45)");
+  gr.addColorStop(1,"rgba(0,0,0,0)");
+  g.fillStyle=gr;g.fillRect(0,0,128,128);
+  _blobTex=new THREE.CanvasTexture(c);return _blobTex;
+}
+var clothTex=paintedTexture(["#f4f4f6","#dcdce4","#ffffff","#c9c9d6","#e8e4da"],3);
+function clothMat(color,rough){
+  return new THREE.MeshStandardMaterial({color:color,map:clothTex,
+    roughness:rough===undefined?.72:rough,metalness:0});
+}
+/* Pele com subsurface aproximado: MeshPhysicalMaterial com sheen quente,
+   clearcoat leve e emissivo quente sutil (luz atravessando a pele). */
+function skinMat(color){
+  var warm=new THREE.Color(color).lerp(new THREE.Color(0xff7a4d),.35);
+  return new THREE.MeshPhysicalMaterial({color:color,roughness:.46,metalness:0,
+    sheen:.55,sheenRoughness:.55,sheenColor:warm,
+    specularIntensity:.55,
+    emissive:warm,emissiveIntensity:.055});
+}
+function hairMat(color){
+  return new THREE.MeshPhysicalMaterial({color:color,roughness:.52,metalness:0,
+    sheen:.7,sheenRoughness:.42,sheenColor:new THREE.Color(color).lerp(new THREE.Color(0xffe0b0),.45),
+    });
+}
 function capsule(r,len,material){return new THREE.Mesh(new THREE.CapsuleGeometry(r,Math.max(.01,len-2*r),6,14),material);}
 
 /* ================= MAPAS =================
@@ -2014,14 +2075,17 @@ function setMap(id){
   var look=MAP_LOOK[id];
   scene.background.set(look.bg);
   scene.fog.color.set(look.fog);scene.fog.near=look.fogNear;scene.fog.far=look.fogFar;
-  renderer.toneMappingExposure=look.exposure;
+  renderer.toneMappingExposure=look.exposure*1.04;
   hemiLight.color.set(look.hemiSky);hemiLight.groundColor.set(look.hemiGround);
-  hemiLight.intensity=look.hemiInt;
-  moonLight.color.set(look.sun);moonLight.intensity=look.sunInt;
+  hemiLight.intensity=look.hemiInt*1.3;
+  moonLight.color.set(look.sun);moonLight.intensity=look.sunInt*1.1;
   moonLight.position.set(look.sunPos[0],look.sunPos[1],look.sunPos[2]);
-  fireLight.color.set(look.left);fireLight.position.set(look.leftPos[0],look.leftPos[1],look.leftPos[2]);
-  iceLight.color.set(look.right);iceLight.position.set(look.rightPos[0],look.rightPos[1],look.rightPos[2]);
-  rimLight.color.set(look.rim);rimLight.intensity=look.rimInt;
+  fireLight.color.set(look.left);fireLight.intensity=look.leftInt;
+  fireLight.position.set(look.leftPos[0],look.leftPos[1],look.leftPos[2]);
+  iceLight.color.set(look.right);iceLight.intensity=look.rightInt;
+  iceLight.position.set(look.rightPos[0],look.rightPos[1],look.rightPos[2]);
+  rimLight.color.set(look.rim);rimLight.intensity=look.rimInt*2.4;
+
   if(typeof refreshMapUI==="function")refreshMapUI();
   return id;
 }
@@ -2710,8 +2774,13 @@ function makeBgPerson(parent,x,y,z,scale,shirt,pants,pose,seed){
 
 /* arena */
 (function(){
-  var stone=mat(0x5a617e,.5,.08),darkStone=mat(0x3d4462,.6,.05);
-  var ground=mesh(new THREE.CircleGeometry(34,40),mat(0x1c2138,.9),0,-.56,-6,mapGroups.arena);
+  var stoneTex=paintedTexture(["#4d5578","#3e4566","#5d6690","#333a58","#6d76a0","#2b3150"],5);
+  var darkStoneTex=paintedTexture(["#333a58","#272e4a","#404868","#1f2540","#4c5478"],5);
+  var stone=new THREE.MeshStandardMaterial({map:stoneTex,roughness:.48,metalness:.08});
+  var darkStone=new THREE.MeshStandardMaterial({map:darkStoneTex,roughness:.58,metalness:.05});
+  var groundTex=paintedTexture(["#1d2340","#151a30","#252c4e","#12172c","#2f3762"],9);
+  var ground=mesh(new THREE.CircleGeometry(34,40),
+    new THREE.MeshStandardMaterial({map:groundTex,roughness:.88,metalness:0}),0,-.56,-6,mapGroups.arena);
   ground.rotation.x=-Math.PI/2;ground.castShadow=false;
   var plat=mesh(new THREE.CylinderGeometry(7.4,8.1,.55,48),stone,0,-.275,0,mapGroups.arena);
   plat.castShadow=false;plat.scale.x=1.25;   /* chão 25% mais largo, mesma profundidade */
@@ -2752,6 +2821,15 @@ function makeBgPerson(parent,x,y,z,scale,shirt,pants,pose,seed){
   }
   pillar(-8.25,-2.4,0xff7a1a,true);pillar(-8.25,2.8,0xff7a1a,true);
   pillar(8.25,-2.4,0x5fd4ff,false);pillar(8.25,2.8,0x5fd4ff,false);
+  /* feixes volumétricos aproximados: cones translúcidos aditivos das lanternas */
+  [[-8.25,0xff9a3a],[8.25,0x5fd4ff]].forEach(function(cfg){
+    var cone=new THREE.Mesh(new THREE.ConeGeometry(2.5,5.4,24,1,true),
+      new THREE.MeshBasicMaterial({color:cfg[1],transparent:true,opacity:.055,
+        blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,fog:false}));
+    cone.position.set(cfg[0]*.82,2.1,-.4);cone.rotation.z=cfg[0]<0?-.32:.32;
+    cone.castShadow=false;cone.receiveShadow=false;cone.renderOrder=3;
+    mapGroups.arena.add(cone);
+  });
   /* portão ao fundo */
   var gateMat=mat(0x5a2430,.7),gateDark=mat(0x3c1822,.75);
   [-4.25,4.25].forEach(function(x){mesh(new THREE.CylinderGeometry(.26,.32,5.4,12),gateMat,x,2.7,-6.8,mapGroups.arena);});
@@ -4024,7 +4102,7 @@ function genericTorso(cfg){
       ct.position.set(H*.088*bulk,H*.19,0);ct.rotation.y=Math.PI/2;ct.castShadow=false;torso.add(ct);
     }
     if(cfg.vneck){
-      var vskin=mesh(new THREE.ConeGeometry(H*.045*bulk,H*.11,3),mat(cfg.skin,.58),H*.082*bulk,H*.245,0,torso);
+      var vskin=mesh(new THREE.ConeGeometry(H*.045*bulk,H*.11,3),skinMat(cfg.skin),H*.082*bulk,H*.245,0,torso);
       vskin.rotation.z=Math.PI;vskin.rotation.y=Math.PI/2;vskin.scale.set(.35,1,1);vskin.castShadow=false;
       [-1,1].forEach(function(sd){
         var vcol=mesh(new THREE.BoxGeometry(H*.016,H*.10,H*.020),mat(cfg.topShade||cfg.topColor,.7),
@@ -4084,7 +4162,7 @@ function genericTorso(cfg){
       if(cfg.squareNeck){
         /* decote quadrado: pele do colo na frente + alças do vestido */
         var chestSkin=mesh(new THREE.BoxGeometry(H*.020,H*.085,H*.105*bulk),
-          mat(cfg.skin,.58),H*.078*bulk,H*.262,0,torso);
+          skinMat(cfg.skin),H*.078*bulk,H*.262,0,torso);
         chestSkin.rotation.z=-.18;chestSkin.castShadow=false;
         [-1,1].forEach(function(sd){
           var strap=mesh(new THREE.BoxGeometry(H*.026,H*.095,H*.030),cloth,
@@ -4211,10 +4289,10 @@ function makeCfg(o){
   o.torsoProfile=o.femaleProfile?
     [[.001,-.05],[.076,-.045],[.082,.03],[.074,.11],[.090,.185],[.098,.24],[.078,.28],[.034,.30]]:
     [[.001,-.055],[.080,-.05],[.088,.02],[.084,.10],[.096,.19],[.104,.255],[.086,.295],[.038,.315]];
-  o.topM=o.striped?new THREE.MeshStandardMaterial({map:stripedTexture(o.striped[0],o.striped[1]),roughness:.72}):mat(o.topColor,.7);
-  o.sleeveM=o.striped?o.topM:mat(o.sleeveColor===undefined?o.topColor:o.sleeveColor,.7);
-  o.forearmM=o.longSleeve?mat(o.sleeveColor===undefined?o.topColor:o.sleeveColor,.7):mat(o.skin,.58);
-  o.pantsM=mat(o.pantsColor===undefined?o.skin:o.pantsColor,.72);
+  o.topM=o.striped?new THREE.MeshStandardMaterial({map:stripedTexture(o.striped[0],o.striped[1]),roughness:.72}):clothMat(o.topColor,.7);
+  o.sleeveM=o.striped?o.topM:clothMat(o.sleeveColor===undefined?o.topColor:o.sleeveColor,.7);
+  o.forearmM=o.longSleeve?clothMat(o.sleeveColor===undefined?o.topColor:o.sleeveColor,.7):skinMat(o.skin);
+  o.pantsM=o.pantsColor===undefined?skinMat(o.skin):clothMat(o.pantsColor,.72);
   o.buildHead=genericHead(o);o.buildTorso=genericTorso(o);
   o.buildArm=genericArm(o);o.buildFoot=genericFoot(o);
   return o;
@@ -4222,8 +4300,8 @@ function makeCfg(o){
 
 function buildFighter(cfg){
   var H=cfg.height,bulk=cfg.bulk;
-  var skin=mat(cfg.skin,.58),skinShade=mat(cfg.skinShade,.62);
-  var hairM=mat(cfg.hair,.72),eyeM=mat(cfg.eye,.25),whiteM=mat(0xf7f4ee,.4);
+  var skin=skinMat(cfg.skin),skinShade=skinMat(cfg.skinShade);
+  var hairM=hairMat(cfg.hair),eyeM=mat(cfg.eye,.16),whiteM=mat(0xf7f4ee,.28);
   var root=new THREE.Group();          /* posição no chão */
   var inner=new THREE.Group();root.add(inner);   /* queda / inclinação */
   var hipY=H*.515;
@@ -4599,6 +4677,15 @@ function buildFighter(cfg){
       beltEnd.rotation.x=sd*.18;beltEnd.visible=false;kimonoParts.push(beltEnd);
     });
   }
+  /* sombra de contato suave (AO aproximado): fica no chão mesmo no pulo */
+  var blobMat=new THREE.MeshBasicMaterial({map:blobShadowTexture(),transparent:true,
+    opacity:.34,depthWrite:false});
+  blobMat.userData.noFlash=true;
+  var blobShadow=new THREE.Mesh(new THREE.CircleGeometry(.46,28),blobMat);
+  blobShadow.rotation.x=-Math.PI/2;blobShadow.position.y=.02;
+  blobShadow.scale.set(1.3,1,1);blobShadow.castShadow=false;
+  blobShadow.receiveShadow=false;blobShadow.renderOrder=1;
+  root.add(blobShadow);
   /* anel de lado (distingue espelhos: esquerda laranja, direita azul) */
   var sideRingMat=new THREE.MeshBasicMaterial({color:0xff8a1a,transparent:true,opacity:.9,depthWrite:false});
   sideRingMat.userData.noFlash=true;
@@ -4628,12 +4715,12 @@ function buildFighter(cfg){
     phoenixGroup:phoenixGroup,phoenixWings:phoenixWings,
     kimonoParts:kimonoParts,armMeshes:armMeshes,metalMeshes:metalMeshes,
     pistol:pistol,fishingRod:fishingRod,ropeCoil:ropeCoil,taser:taser,taserArc:taserArc,
-    sideRing:sideRing,sideRingMat:sideRingMat};
+    sideRing:sideRing,sideRingMat:sideRingMat,blobShadow:blobShadow,blobMat:blobMat};
 }
 
 var VICTOR_CFG={
   height:1.83,bulk:1.14,skin:0xe8b48c,skinShade:0xd69c70,hair:0x2e2018,eye:0x5d7a2e,lips:0xa96a52,
-  topM:mat(0x1d2a52,.58),sleeveM:mat(0x1d2a52,.58),forearmM:mat(0x1d2a52,.58),pantsM:mat(0x1a2650,.6),
+  topM:clothMat(0x1d2a52,.58),sleeveM:clothMat(0x1d2a52,.58),forearmM:clothMat(0x1d2a52,.58),pantsM:clothMat(0x1a2650,.6),
   thighR:.052,shinR:.040,cuff:true,auraColor:0xff7a1a,
   torsoProfile:[[.001,-.055],[.082,-.05],[.090,.02],[.086,.10],[.098,.19],[.108,.255],[.088,.295],[.038,.315]],
   buildHead:function(head,R,H,bulk,M){
@@ -4695,7 +4782,7 @@ var VICTOR_CFG={
 
 var ANA_CFG={
   height:1.63,bulk:.92,skin:0xf2c49b,skinShade:0xe2ab7e,hair:0xc9a05e,eye:0x5a3d22,lips:0xc26a72,
-  topM:mat(0x17181d,.72),sleeveM:mat(0x17181d,.72),forearmM:null,pantsM:mat(0xeaa9c0,.78),
+  topM:clothMat(0x17181d,.72),sleeveM:clothMat(0x17181d,.72),forearmM:null,pantsM:clothMat(0xeaa9c0,.78),
   thighR:.062,shinR:.056,shortSleeve:true,widePants:true,lashes:true,blush:true,auraColor:0x5fd4ff,
   torsoProfile:[[.001,-.05],[.078,-.045],[.082,.03],[.074,.11],[.088,.185],[.094,.24],[.076,.28],[.034,.30]],
   buildHead:function(head,R,H,bulk,M){
@@ -4768,8 +4855,8 @@ ANA_CFG.forearmM=mat(ANA_CFG.skin,.58);
 
 /* Discipulador: camiseta preta com emblema Rhema, jeans e tênis brancos */
 var VICTOR_RHEMA_CFG=Object.assign({},VICTOR_CFG,{
-  topM:mat(0x141519,.74),sleeveM:mat(0x141519,.74),forearmM:mat(VICTOR_CFG.skin,.58),
-  pantsM:mat(0x3d6390,.72),thighR:.050,shinR:.037,cuff:false,shortSleeve:true,
+  topM:clothMat(0x141519,.74),sleeveM:clothMat(0x141519,.74),forearmM:skinMat(VICTOR_CFG.skin),
+  pantsM:clothMat(0x3d6390,.72),thighR:.050,shinR:.037,cuff:false,shortSleeve:true,
   buildTorso:function(torso,H,bulk,shoulderY){
     var emblem=new THREE.Mesh(new THREE.PlaneGeometry(H*.20,H*.20),
       new THREE.MeshStandardMaterial({map:emblemTexture(),transparent:true,roughness:.72,alphaTest:.08}));
@@ -4798,8 +4885,8 @@ var VICTOR_RHEMA_CFG=Object.assign({},VICTOR_CFG,{
 
 /* Noivana: vestido branco, véu e cabelo castanho */
 var ANA_BRIDE_CFG=Object.assign({},ANA_CFG,{
-  hair:0x6b4a2f,topM:mat(0xf7f3ec,.62),sleeveM:mat(ANA_CFG.skin,.58),
-  forearmM:mat(ANA_CFG.skin,.58),pantsM:mat(ANA_CFG.skin,.58),
+  hair:0x6b4a2f,topM:clothMat(0xf7f3ec,.62),sleeveM:skinMat(ANA_CFG.skin),
+  forearmM:skinMat(ANA_CFG.skin),pantsM:skinMat(ANA_CFG.skin),
   thighR:.046,shinR:.034,shortSleeve:false,widePants:false,auraColor:0x37c8e8,
   torsoProfile:[[.001,-.05],[.070,-.045],[.072,.03],[.066,.11],[.086,.185],[.092,.24],[.070,.28],[.032,.30]],
   buildHead:function(head,R,H,bulk,M){
@@ -8149,11 +8236,15 @@ applyButtonSize(false);
    comanda o Jogador 1 e o 2º, o Jogador 2, com o mesmo cadastro.
    Além do cadastro, setas (D-pad padrão) e analógico esquerdo sempre
    movem/pulam/agacham, salvo se aquele botão/eixo foi cadastrado em
-   outra ação. */
+   outra ação. O direcional (D-pad) pode ser cadastrado como direcional
+   nos três formatos que os adaptadores USB de PS2 usam: botões
+   (índices variados), eixos digitais -1/0/1 e eixo "hat"/POV único
+   (geralmente o eixo 9, valores discretos de -1 a 1 em passos de 2/7,
+   com neutro fora da faixa, ex. 1,286). */
 var PAD_MAP_KEY="rlapFight.gamepadMap.v1";
 var PAD_ACTIONS=[
-  ["left","◀ MOVER P/ TRÁS"],["right","MOVER P/ FRENTE ▶"],
-  ["jump","PULAR / PULO DUPLO"],["crouch","AGACHAR"],
+  ["left","◀ DIRECIONAL ESQUERDA"],["right","DIRECIONAL DIREITA ▶"],
+  ["jump","▲ DIRECIONAL CIMA / PULAR"],["crouch","▼ DIRECIONAL BAIXO / AGACHAR"],
   ["block","DEFENDER (segurar)"],["punch","SOCO"],["kick","CHUTE"],
   ["power","PODER"],["special","ESPECIAL"],
   ["pause","PAUSAR"],["zoom","ZOOM DO ARENA"]
@@ -8165,20 +8256,39 @@ var PAD_DEFAULT={
   block:{t:"b",i:4},punch:{t:"b",i:2},kick:{t:"b",i:1},power:{t:"b",i:3},
   special:{t:"b",i:5},pause:{t:"b",i:9},zoom:{t:"b",i:8}
 };
-function padCloneMap(m){var o={};for(var k in m)o[k]={t:m[k].t,i:m[k].i,d:m[k].d||0};return o;}
+function padCloneMap(m){var o={};for(var k in m)o[k]={t:m[k].t,i:m[k].i,d:m[k].d||0,v:m[k].v||0,x:m[k].x||0,y:m[k].y||0};return o;}
+/* eixo "hat" (POV) do direcional: -1=cima, -5/7=cima-direita, -3/7=direita,
+   -1/7=baixo-direita, 1/7=baixo, 3/7=baixo-esquerda, 5/7=esquerda, 1=cima-esquerda */
+function padHatDecode(v){
+  if(typeof v!=="number"||Math.abs(v)>1.01)return null;
+  var steps=[-1,-5/7,-3/7,-1/7,1/7,3/7,5/7,1];
+  var dirs=[[0,-1],[1,-1],[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1]];
+  var arrows=["▲","↗","▶","↘","▼","↙","◀","↖"];
+  for(var i=0;i<steps.length;i++)
+    if(Math.abs(v-steps[i])<0.03)
+      return {v:steps[i],x:dirs[i][0],y:dirs[i][1],arrow:arrows[i]};
+  return null;
+}
+function padSameBind(a,b){
+  if(!a||!b||a.t!==b.t||a.i!==b.i)return false;
+  if(a.t==="b")return true;
+  if(a.t==="h")return Math.abs((a.v||0)-(b.v||0))<0.03;
+  return a.d===b.d;
+}
 var padMap=padCloneMap(PAD_DEFAULT);
 try{
   var savedPad=JSON.parse(window.localStorage.getItem(PAD_MAP_KEY)||"null");
   if(savedPad)for(var pa in PAD_DEFAULT){
     var sv=savedPad[pa];
-    if(sv&&(sv.t==="b"||sv.t==="a")&&typeof sv.i==="number")
-      padMap[pa]={t:sv.t,i:sv.i,d:sv.d<0?-1:1};
+    if(sv&&(sv.t==="b"||sv.t==="a"||sv.t==="h")&&typeof sv.i==="number")
+      padMap[pa]={t:sv.t,i:sv.i,d:sv.d<0?-1:1,v:sv.v||0,x:sv.x||0,y:sv.y||0};
   }
 }catch(err){}
 function padSaveMap(){try{window.localStorage.setItem(PAD_MAP_KEY,JSON.stringify(padMap));}catch(err){}}
 function padBindLabel(b){
   if(!b)return "—";
   if(b.t==="b")return "BOTÃO "+b.i;
+  if(b.t==="h"){var hat=padHatDecode(b.v);return "DIRECIONAL "+(hat?hat.arrow:"·");}
   return "EIXO "+b.i+" "+(b.d<0?"◀/▲":"▶/▼");
 }
 var padListening=null,padListenUntil=0,padListenBase=null;
@@ -8193,7 +8303,7 @@ function padRenderGrid(){
     btn.className="pad-bind"+(padListening===action?" listening":"");
     var name=document.createElement("span");name.textContent=pair[1];
     var key=document.createElement("span");key.className="pad-key";
-    key.textContent=padListening===action?"APERTE O BOTÃO…":padBindLabel(padMap[action]);
+    key.textContent=padListening===action?"APERTE O BOTÃO/DIRECIONAL…":padBindLabel(padMap[action]);
     btn.appendChild(name);btn.appendChild(key);
     btn.addEventListener("click",function(){
       audio();
@@ -8225,14 +8335,19 @@ function padBindingActive(g,b){
     var btn=g.buttons[b.i];
     return !!(btn&&(btn.pressed||btn.value>0.5));
   }
+  if(b.t==="h"){
+    var cur=padHatDecode(g.axes[b.i]);
+    if(!cur)return false;
+    /* direcional cadastrado para um lado vale também nas diagonais dele */
+    return (!b.x||cur.x===b.x)&&(!b.y||cur.y===b.y);
+  }
   var v=g.axes[b.i]||0;
   return b.d<0?v<-0.55:v>0.55;
 }
 function padAssignedElsewhere(action,bind){
   for(var k in padMap){
     if(k===action)continue;
-    var b=padMap[k];
-    if(b.t===bind.t&&b.i===bind.i&&(bind.t==="b"||b.d===bind.d))return true;
+    if(padSameBind(padMap[k],bind))return true;
   }
   return false;
 }
@@ -8256,6 +8371,16 @@ function padCapture(pads){
     }
     for(var ai=0;ai<g.axes.length;ai++){
       var v=g.axes[ai]||0,bv=base.axes[ai]||0;
+      /* direcional em eixo "hat"/POV: valor discreto que mudou desde o
+         clique, com neutro fora da faixa (ex. 1,286) ou eixo alto (9) */
+      var hat=padHatDecode(v);
+      if(hat&&Math.abs(v-bv)>0.1&&(Math.abs(bv)>1.01||ai>=8)){
+        var bind={t:"h",i:ai,d:0,v:hat.v,x:hat.x,y:hat.y};
+        /* cadastrar esquerda/direita vale nas diagonais; cima/baixo idem */
+        if((padListening==="left"||padListening==="right")&&bind.x)bind.y=0;
+        if((padListening==="jump"||padListening==="crouch")&&bind.y)bind.x=0;
+        padAssign(padListening,bind);return true;
+      }
       if(Math.abs(v)>0.65&&Math.abs(bv)<=0.65){
         padAssign(padListening,{t:"a",i:ai,d:v<0?-1:1});return true;
       }
@@ -8267,7 +8392,7 @@ function padAssign(action,bind){
   /* se o botão já era de outra ação, troca os dois (sem duplicar) */
   for(var k in padMap){
     var b=padMap[k];
-    if(k!==action&&b.t===bind.t&&b.i===bind.i&&(bind.t==="b"||b.d===bind.d))
+    if(k!==action&&padSameBind(b,bind))
       padMap[k]=padMap[action];
   }
   padMap[action]=bind;
@@ -8323,7 +8448,7 @@ function padPoll(){
         if(action==="pause"){if(!padListening)togglePause();}
         else if(action==="zoom"){if(!padListening&&typeof arena!=="undefined"&&arena.active&&!paused)arenaToggleZoom();}
         else padPressed[pi][action]=true;
-        if(pi===0&&padMap[action].t==="b")lastLabel="BOTÃO "+padMap[action].i;
+        if(pi===0)lastLabel=padBindLabel(padMap[action]);
       }
     });
     padHeld[pi]=held;
@@ -9719,6 +9844,13 @@ function applyPose(f,dt){
   f._carZ=lerp(f._carZ||0,carZTarget,1-Math.exp(-8*Math.max(dt,.001)));
   if(Math.abs(f._carZ-carZTarget)<.002)f._carZ=carZTarget;
   m.root.position.set(f.x,f.y,f._carZ);
+  if(m.blobShadow){
+    var above=Math.max(0,f.y-(f.groundY||0));
+    m.blobShadow.position.y=(f.groundY||0)-f.y+.02;
+    var bs=1+Math.min(above,2.4)*.16;
+    m.blobShadow.scale.set(1.3*bs,bs,1);
+    m.blobMat.opacity=.34/(1+above*.55);
+  }
   m.root.rotation.y=f.facing>0?-.30:Math.PI+.30;
   m.inner.rotation.z=p.fall;
   m.inner.position.y=p.fall>0.05?Math.sin(Math.min(1,p.fall/1.48)*Math.PI)*.06:0;
