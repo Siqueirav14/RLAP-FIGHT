@@ -4312,9 +4312,13 @@ function buildFighter(cfg){
       puffCuff.rotation.x=Math.PI/2;armMeshes.push(puffCuff);
     }
     var upper=capsule(H*.040*bulk,cfg.puffSleeve?upLen*.45:upLen,cfg.sleeveM);
-    upper.position.y=cfg.puffSleeve?-upLen*.22:-upLen/2;upper.castShadow=true;sh.add(upper);armMeshes.push(upper);
+    upper.userData.capR=H*.040*bulk;upper.userData.capLen=cfg.puffSleeve?upLen*.45:upLen;
+    var upperY=cfg.puffSleeve?-upLen*.22:-upLen/2;
+    upper.position.y=upperY;upper.castShadow=true;sh.add(upper);armMeshes.push(upper);
+    var skinUp=null;
     if(cfg.shortSleeve){
-      var skinUp=capsule(H*.034*bulk,upLen*.62,skin);
+      skinUp=capsule(H*.034*bulk,upLen*.62,skin);
+      skinUp.userData.capR=H*.034*bulk;skinUp.userData.capLen=upLen*.62;
       skinUp.position.y=-upLen*.68;skinUp.castShadow=true;sh.add(skinUp);armMeshes.push(skinUp);
     }
     if(cfg.kimono){
@@ -4324,9 +4328,11 @@ function buildFighter(cfg){
     }
     var el=new THREE.Group();el.position.y=-upLen;sh.add(el);
     var fore=capsule(H*.033*bulk,foLen,cfg.forearmM||skin);
+    fore.userData.capR=H*.033*bulk;fore.userData.capLen=foLen;
     fore.position.y=-foLen/2;fore.castShadow=true;el.add(fore);armMeshes.push(fore);
+    var cuff=null,cuffY=-foLen+H*.02;
     if(cfg.cuff){
-      var cuff=mesh(new THREE.CylinderGeometry(H*.038*bulk,H*.040*bulk,H*.035,14),whiteM,0,-foLen+H*.02,0,el);
+      cuff=mesh(new THREE.CylinderGeometry(H*.038*bulk,H*.040*bulk,H*.035,14),whiteM,0,cuffY,0,el);
       armMeshes.push(cuff);
     }
     var hand=new THREE.Group();hand.position.y=-foLen;el.add(hand);
@@ -4357,7 +4363,9 @@ function buildFighter(cfg){
     hfInner.material.userData.noFlash=true;hfInner.castShadow=false;
     handFlame.visible=false;
     if(cfg.buildArm)cfg.buildArm(side,sh,el,H,bulk);
-    return {sh:sh,el:el,hand:hand,handFlame:handFlame,fist:fist,openHand:openHand};
+    return {sh:sh,el:el,hand:hand,handFlame:handFlame,fist:fist,openHand:openHand,
+      upper:upper,upperY:upperY,skinUp:skinUp,fore:fore,cuff:cuff,cuffY:cuffY,
+      upLen:upLen,foLen:foLen};
   }
   var armL=arm(1),armR=arm(-1);   /* L = lado da câmera (+z) */
   /* pistola do Welder (aparece ao atirar) */
@@ -4388,16 +4396,20 @@ function buildFighter(cfg){
     var hip=new THREE.Group();hip.position.set(0,-H*.01,side*H*.058*bulk);hips.add(hip);
     var thLen=H*.255,shLen=H*.245;
     var thigh=capsule(cfg.thighR*H,thLen,cfg.pantsM);
+    thigh.userData.capR=cfg.thighR*H;thigh.userData.capLen=thLen;
     thigh.position.y=-thLen/2;thigh.castShadow=true;hip.add(thigh);
     var knee=new THREE.Group();knee.position.y=-thLen;hip.add(knee);
     var shin=capsule(cfg.shinR*H,shLen,cfg.pantsM);
+    shin.userData.capR=cfg.shinR*H;shin.userData.capLen=shLen;
     shin.position.y=-shLen/2;shin.castShadow=true;knee.add(shin);
+    var flare=null;
     if(cfg.widePants){
-      var flare=mesh(new THREE.CylinderGeometry(cfg.shinR*H*1.02,cfg.shinR*H*1.35,shLen*.55,16),cfg.pantsM,0,-shLen*.72,0,knee);
+      flare=mesh(new THREE.CylinderGeometry(cfg.shinR*H*1.02,cfg.shinR*H*1.35,shLen*.55,16),cfg.pantsM,0,-shLen*.72,0,knee);
     }
     var foot=new THREE.Group();foot.position.y=-shLen;foot.position.x=H*.012;knee.add(foot);
     cfg.buildFoot(foot,H,bulk);
-    return {hip:hip,knee:knee,foot:foot};
+    return {hip:hip,knee:knee,foot:foot,thigh:thigh,shin:shin,flare:flare,
+      thLen:thLen,shLen:shLen};
   }
   var legL=leg(1),legR=leg(-1);
 
@@ -5113,7 +5125,7 @@ function makeFighter(charKey){
     kimonoT:0,rootedT:0,metalArmsT:0,metalArmsCD:0,metalBodyT:0,
     crouching:false,lowStrike:false,
     levitateT:0,levitateSrc:null,levitateFromY:0,levitateToY:0,crushFxT:0,
-    elasticT:0,elasticKind:null,deskT:0,deskEnt:null,fichaCD:0,speechT:0,ovenT:0,ovenEnt:null,ropeCD:0,
+    elasticT:0,elasticKind:null,deskT:0,deskEnt:null,fichaCD:0,speechT:0,ovenT:0,ovenEnt:null,ropeCD:0,carSeq:null,
     rodT:0,rodCD:0,rodSlamming:0,guardBreakT:0,psyGlassesT:0,psyLevT:0,psySrc:null,psyFromY:0,psyToY:0,
     psyBirdT:0,fishSlamT:0,fishSlamSrc:null,fishSlamHits:0,fishSlamY:0,hairHoldT:0,
     ovenPullT:0,ovenPullSrc:null,ovenPullX:0,ovenPullY:0,profXT:0,profXSrc:null,profXY:0,
@@ -5568,7 +5580,7 @@ function resetFighterState(f){
   f.kimonoT=0;f.rootedT=0;f.metalArmsT=0;f.metalArmsCD=0;f.metalBodyT=0;
   f.crouching=false;f.lowStrike=false;
   f.levitateT=0;f.levitateSrc=null;f.levitateFromY=0;f.levitateToY=0;f.crushFxT=0;
-  f.elasticT=0;f.elasticKind=null;f.deskT=0;f.deskEnt=null;f.fichaCD=0;f.speechT=0;f.ovenT=0;f.ovenEnt=null;f.ropeCD=0;
+  f.elasticT=0;f.elasticKind=null;f.deskT=0;f.deskEnt=null;f.fichaCD=0;f.speechT=0;f.ovenT=0;f.ovenEnt=null;f.ropeCD=0;f.carSeq=null;
   f.rodT=0;f.rodCD=0;f.rodSlamming=0;f.guardBreakT=0;f.psyGlassesT=0;f.psyLevT=0;f.psySrc=null;f.psyBirdT=0;
   f.fishSlamT=0;f.fishSlamSrc=null;f.fishSlamHits=0;f.hairHoldT=0;
   f.ovenPullT=0;f.ovenPullSrc=null;f.ovenPullHit=false;f.profXT=0;f.profXSrc=null;f.profXHit=false;
@@ -6418,9 +6430,10 @@ function makeProjectileGroup(visual,big,dir,len){
       var mirror=mesh(new THREE.BoxGeometry(.08,.12,.16),mat(0x1d4a8a,.4),.42,.88,sd*.50,g);
       mirror.castShadow=false;
     });
-    var door=mesh(new THREE.BoxGeometry(.78,.48,.05),mat(0x3578e8,.32,.35),.05,.55,.49,g);
+    var door=mesh(new THREE.BoxGeometry(.78,.48,.05),mat(0x4a90f0,.32,.35),.05,.55,.49,g);
     door.castShadow=false;g.userData.door=door;
-    mesh(new THREE.BoxGeometry(.16,.035,.03),mat(0x22242a,.5),-.22,.68,.53,g).castShadow=false;
+    /* maçaneta presa na porta: voa junto quando ela quebra */
+    mesh(new THREE.BoxGeometry(.16,.035,.03),mat(0x22242a,.5),-.27,.13,.04,door).castShadow=false;
     g.userData.wheels=[];
     [[-.72,-.48],[.72,-.48],[-.72,.48],[.72,.48]].forEach(function(wp){
       var wheel=mesh(new THREE.CylinderGeometry(.27,.27,.16,20),mat(0x141519,.7),wp[0],.27,wp[1],g);
@@ -6827,12 +6840,18 @@ function spawnHairGrab(owner,target){
   return p;
 }
 function spawnElastic(owner,kind){
+  /* A entidade é só mecânica/sincronia (alcance, dano e comprimento no
+     snapshot): quem estica na tela é o braço/perna do próprio Warlen
+     (applyElasticStretch), então nenhum membro novo é desenhado. */
   var p=spawnEntity(owner,"elasticArm",kind==="power"?"common":"special",{
     x:owner.x+owner.facing*.35,y:owner.y+owner.char.cfg.height*.72,dir:owner.facing,
     life:1.2,radius:.45,damage:0,isSpecial:kind!=="power",
     throwable:false,reflectable:false,big:true});
-  p.custom="elastic";p.elasticKind=kind;p.len=.4;p.phase="stretch";p.hitDone=false;
-  p.group.scale.x=owner.facing*.4;
+  p.custom="elastic";p.elasticKind=kind;p.len=.25;p.phase="stretch";p.hitDone=false;
+  /* vy carrega o tipo do golpe p/ o convidado saber se estica braço ou
+     perna (campo já sincronizado; não muda o protocolo) */
+  p.vy=kind==="kick"?2:(kind==="punch"?1:0);
+  p.group.visible=false;
   return p;
 }
 function spawnPedroCar(owner){
@@ -6840,10 +6859,93 @@ function spawnPedroCar(owner){
   var bound=arena.active?arenaMapHalf()+1:ARENA_HALF_WIDTH;
   var cx=clamp(owner.x-owner.facing*2.4,-bound,bound);
   var p=spawnEntity(owner,"car","special",{x:cx,y:gy,dir:owner.facing,
-    vx:0,life:3.4,radius:1.0,damage:MAX_HP*.30,isSpecial:true,
+    vx:0,life:12,radius:1.0,damage:MAX_HP*.30,isSpecial:true,
     throwable:false,reflectable:false,big:true});
-  p.custom="pedroCar";p.phaseT=0;p.groundY=gy;
+  /* seqPhase: "wait" (carro parado atrás, Pedro indo até ele) ->
+     "break" (porta quebrando/voando) -> "drive" (carro andando).
+     p.len carrega o estado da porta no snapshot (campo já sincronizado,
+     sem mudar o protocolo): 0 fechada, 0..1 quebrando, 1 quebrada. */
+  p.custom="pedroCar";p.phaseT=0;p.groundY=gy;p.seqPhase="wait";p.len=0;
   return p;
+}
+/* Especial do Pedro Coelho — sequência automática programada:
+   1) o carro aparece atrás dele; 2) ele corre sozinho até ao lado da
+   porta (jogador/CPU não controla); 3) chuta a porta; 4) a porta
+   quebra e voa; 5) só então o carro acelera rumo ao adversário e o
+   controle volta. Apanhar no meio NÃO cancela (como nos outros
+   especiais, o dano entra mas a sequência continua); só KO/fim do
+   round cancela antes do carro partir, limpando o estado. */
+function startPedroCarSeq(owner){
+  var dir=owner.facing;
+  var car=spawnPedroCar(owner);
+  var bound=arena.active?arenaMapHalf()+1.2:ARENA_HALF_WIDTH;
+  /* ao lado da porta, na parte de trás do carro: o chute alcança a
+     porta e o carro parte sem passar por cima dele */
+  var targetX=clamp(car.group.position.x-dir*.85,-bound,bound);
+  owner.carSeq={car:car,phase:"go",dir:dir,targetX:targetX,t:0};
+  owner.vx=0;owner.blocking=false;owner.crouching=false;
+  return car;
+}
+function breakPedroDoor(owner){
+  var car=owner.carSeq&&owner.carSeq.car;
+  if(!car){car=startPedroCarSeq(owner);owner.carSeq.phase="kick";}
+  if(car.seqPhase==="wait"){car.seqPhase="break";car.phaseT=0;}
+  SFX.kickHit();
+  dmgNumber(owner.x,owner.y+owner.char.cfg.height+.3,"PORTA QUEBRADA!","#c8f7d4");
+}
+function updatePedroCarSeq(f,dt){
+  var seq=f.carSeq,car=seq&&seq.car;
+  if(!seq)return false;
+  if(!car||projectiles.indexOf(car)<0){f.carSeq=null;return false;}
+  if(f.ko||gameState!=="fight"){
+    if(car.seqPhase!=="drive"){
+      var ci=projectiles.indexOf(car);
+      if(ci>=0){scene.remove(car.group);projectiles.splice(ci,1);}
+    }
+    f.carSeq=null;f.moving=0;
+    return false;
+  }
+  f.blocking=false;f.crouching=false;f.lowStrike=false;
+  seq.t+=dt;
+  if(seq.phase==="go"){
+    var dx=seq.targetX-f.x;
+    var speed=4.6*(f.kimonoT>0?1.4:1);
+    var step=speed*dt;
+    /* cai até o chão do carro se ativou no ar */
+    if(f.y>car.groundY+.001){
+      f.vy-=GRAVITY*dt;f.y+=f.vy*dt;
+      if(f.y<=car.groundY){f.y=car.groundY;f.vy=0;f.doubleJumpUsed=false;}
+    }else{f.y=car.groundY;f.vy=0;}
+    f.groundY=car.groundY;
+    if(Math.abs(dx)<=Math.max(step,.03)||seq.t>1.6){
+      if(Math.abs(dx)<=.35)f.x=seq.targetX;
+      f.vx=0;f.moving=0;f.facing=seq.dir;
+      seq.phase="kick";seq.t=0;
+      f.action="carKickCast";f.actionT=0;f.hitDone=false;
+      SFX.swing(true);
+    }else{
+      f.facing=dx>0?1:-1;
+      f.moving=f.facing;f.vx=f.facing*speed;
+      var bound=arena.active?arenaMapHalf()+1.2:ARENA_HALF_WIDTH;
+      f.x=clamp(f.x+f.facing*step,-bound,bound);
+      f.walkPhase+=dt*11;
+    }
+    return true;
+  }
+  /* phase "kick": chute na porta e espera ela quebrar e o carro partir */
+  f.facing=seq.dir;f.moving=0;f.vx=0;
+  if(f.y>car.groundY+.001){
+    f.vy-=GRAVITY*dt;f.y+=f.vy*dt;
+    if(f.y<=car.groundY){f.y=car.groundY;f.vy=0;}
+  }else f.y=car.groundY;
+  updateAction(f,dt);
+  if(car.seqPhase==="drive"||seq.t>2.5){
+    f.carSeq=null;
+    if(f.action==="carKickCast")f.action=null;
+    f.moving=0;f.vx=0;
+    return true;   /* controle volta no próximo frame, carro já partiu */
+  }
+  return true;
 }
 function endRodSpecial(f){
   /* encerra a pescaria: vara some e o poder volta a ser o peixe */
@@ -7044,22 +7146,42 @@ function updateCustomEntity(p,dt){
       }else if(p.len>=maxLen)p.phase="retract";
     }else{
       p.len-=dt*30;
-      if(p.len<=.35)return true;
+      if(p.len<=.25)return true;
     }
-    p.group.scale.x=owner.facing*Math.max(.2,p.len);
     return false;
   }
   if(p.custom==="pedroCar"){
-    p.phaseT+=dt;
     var door=g.userData.door;
-    if(p.phaseT<.38){
-      /* porta quebrando com o chute */
-      if(door){door.rotation.y=-p.phaseT*3.4;door.position.y=.55-p.phaseT*.55;door.position.x=.05+p.phaseT*.8;}
+    if(p.seqPhase==="wait"){
+      /* carro parado atrás do Pedro enquanto ele corre até a porta */
+      p.vx=0;p.len=0;
+      if(door){door.visible=true;door.rotation.set(0,0,0);door.position.set(.05,.55,.49);}
+      if(owner.ko||gameState!=="fight"){
+        if(owner.carSeq&&owner.carSeq.car===p)owner.carSeq=null;
+        return true;
+      }
       return false;
     }
-    if(door&&door.visible){door.visible=false;
-      burst(g.position.x+p.dir*.4,p.groundY+.5,.55,22,0x3578e8,2.4,.55,.8,4);SFX.rock();}
-    p.vx=p.dir*Math.min(9.5,(p.phaseT-.38)*22);
+    if(p.seqPhase==="break"){
+      /* porta quebrada voando e caindo; carro ainda parado */
+      p.phaseT+=dt;p.vx=0;
+      var bk=clamp(p.phaseT/.45,0,1);
+      p.len=bk;
+      if(door){door.visible=true;
+        door.rotation.y=-bk*2.6;door.rotation.z=bk*1.8;
+        door.position.set(.05+bk*1.6,.55+bk*1.1-bk*bk*1.3,.49+bk*.85);}
+      if(bk>=1){
+        p.seqPhase="drive";p.phaseT=0;p.len=1;
+        if(door)door.visible=false;
+        burst(g.position.x+p.dir*.4,p.groundY+.5,.55,22,0x3578e8,2.4,.55,.8,4);
+        SFX.rock();SFX.car();
+      }
+      return false;
+    }
+    /* "drive": só agora o carro anda/acelera rumo ao adversário */
+    p.phaseT+=dt;p.len=1;
+    if(door)door.visible=false;
+    p.vx=p.dir*Math.min(9.5,p.phaseT*22);
     g.position.x+=p.vx*dt;g.position.y=p.groundY;
     if(g.userData.wheels)g.userData.wheels.forEach(function(w){w.rotation.z-=p.vx*dt*2.6;});
     if(Math.random()<dt*26)
@@ -7265,7 +7387,7 @@ function deniedPower(f,label,cd){
     label+" EM "+cd.toFixed(1).replace(".",",")+"s","#ffd98a");
 }
 function tryAction(f,type){
-  if(gameState!=="fight"||f.ko||f.frozenT>0||f.paralyzedT>0||f.rootedT>0||f.phoenixT>0||f.waterSuspendT>0||f.levitateT>0||f.psyLevT>0||f.fishSlamT>0||f.ovenPullT>0||f.profXT>0||f.action||f.stun>0)return;
+  if(gameState!=="fight"||f.ko||f.carSeq||f.frozenT>0||f.paralyzedT>0||f.rootedT>0||f.phoenixT>0||f.waterSuspendT>0||f.levitateT>0||f.psyLevT>0||f.fishSlamT>0||f.ovenPullT>0||f.profXT>0||f.action||f.stun>0)return;
   if(f.deskT>0&&type!=="power")return;   /* sentado: só o botão de poder */
   if(type==="punch"||type==="kick"){
     /* soco/chute agachado = golpe baixo (acerta em pé e agachado) */
@@ -7460,8 +7582,10 @@ function tryAction(f,type){
       f.action="profXCast";SFX.light();
       dmgNumber(f.x,f.y+f.char.cfg.height+.3,"PROFESSOR X!","#e2d4ff");
     }else if(id==="pedro-garrafa"){
-      f.action="carKickCast";SFX.car();
-      dmgNumber(f.x,f.y+f.char.cfg.height+.3,"CHUTA A PORTA!","#c8f7d4");
+      /* carro aparece atrás e ele corre até lá sozinho (sequência
+         automática em updatePedroCarSeq); o chute vem ao chegar */
+      f.action=null;startPedroCarSeq(f);SFX.car();
+      dmgNumber(f.x,f.y+f.char.cfg.height+.3,"CHUTA A PORTA DO CARRO!","#c8f7d4");
     }else if(id==="marcus-choque"){
       f.action="hairCast";SFX.roots();
       dmgNumber(f.x,f.y+f.char.cfg.height+.3,"CABELO GIGANTE!","#ffe9a8");
@@ -7665,9 +7789,7 @@ function updateAction(f,dt){
         dmgNumber(pxTarget.x,pxTarget.y+pxTarget.char.cfg.height+.3,"PROFESSOR X!","#e2d4ff");
       }
     }else if(f.action==="carKickCast"){
-      spawnPedroCar(f);
-      SFX.kickHit();
-      dmgNumber(f.x,f.y+f.char.cfg.height+.3,"PORTA QUEBRADA!","#c8f7d4");
+      breakPedroDoor(f);   /* o pé conectou na porta: ela quebra e voa */
     }else if(f.action==="hairCast"){
       var hTarget=enemiesFront(f,8.2)[0]||null;
       spawnHairGrab(f,hTarget);
@@ -8655,6 +8777,11 @@ function updateFighter(f,opp,intent,dt){
     }
     return;
   }
+  /* Pedro Coelho: sequência automática do carro (sem controle do
+     jogador/CPU até o carro partir). Fica depois dos estados que
+     prendem o corpo (congelado/paralisado/levitando pausam a
+     sequência) e antes do atordoamento: apanhar não cancela. */
+  if(f.carSeq&&updatePedroCarSeq(f,dt))return;
   if(f.stun>0)f.stun-=fdt;
   var busy=!!f.action||f.stun>0;
   /* defesa pode ser ativada/mantida no ar: não zera vx nem para a gravidade
@@ -9494,6 +9621,104 @@ function updateStatusVisuals(f,dt){
             (f.action==="windCrushCast"||f.levitateT>0?8:0)))))))))));
   if(arena.active)m.aura.visible=m.aura.intensity>0;
 }
+/* Homem Elástico do Warlen: quem estica é o braço/perna DELE, com a
+   mão/pé dele na ponta — nenhum membro novo. Só o comprimento dos
+   segmentos existentes alonga (cápsula mais longa, mesmo raio);
+   a grossura e o tamanho da mão/pé ficam exatamente os de sempre.
+   O comprimento vem da entidade elástica (local ou do snapshot do
+   anfitrião no convidado), então recolher é só ela encurtar. */
+/* Alongar um segmento sem afinar nem engrossar: em vez de escalar a
+   cápsula (o que esticaria as pontas arredondadas e afunilaria o
+   membro), troca a geometria por outra cápsula do MESMO raio e
+   comprimento maior — só o comprimento muda, a grossura é a de sempre. */
+function stretchCapsule(seg,factor){
+  if(!seg)return;
+  seg.scale.set(1,1,1);
+  if(!seg.userData.capR)return;
+  var last=seg.userData.stretchFactor||1;
+  if(Math.abs(factor-last)<.02&&!(factor===1&&last!==1))return;
+  seg.userData.stretchFactor=factor;
+  var old=seg.geometry;
+  seg.geometry=new THREE.CapsuleGeometry(seg.userData.capR,
+    Math.max(.01,seg.userData.capLen*factor-2*seg.userData.capR),6,14);
+  if(old)old.dispose();
+}
+function setArmStretch(arm,factor){
+  if(!arm||!arm.upper)return;
+  stretchCapsule(arm.upper,factor);
+  arm.upper.position.y=arm.upperY*factor;
+  if(arm.skinUp){
+    stretchCapsule(arm.skinUp,factor);
+    arm.skinUp.position.y=-arm.upLen*.68*factor;
+  }
+  arm.el.position.y=-arm.upLen*factor;
+  stretchCapsule(arm.fore,factor);
+  arm.fore.position.y=-arm.foLen/2*factor;
+  if(arm.cuff)arm.cuff.position.y=arm.cuffY*factor;
+  arm.hand.position.y=-arm.foLen*factor;
+  arm.hand.scale.set(1,1,1);   /* mão no tamanho normal */
+}
+function setLegStretch(leg,factor){
+  if(!leg||!leg.thigh)return;
+  stretchCapsule(leg.thigh,factor);
+  leg.thigh.position.y=-leg.thLen/2*factor;
+  leg.knee.position.y=-leg.thLen*factor;
+  stretchCapsule(leg.shin,factor);
+  leg.shin.position.y=-leg.shLen/2*factor;
+  if(leg.flare){
+    leg.flare.scale.set(1,factor,1);
+    leg.flare.position.y=-leg.shLen*.72*factor;
+  }
+  leg.foot.position.y=-leg.shLen*factor;
+  leg.foot.scale.set(1,1,1);   /* pé no tamanho normal */
+}
+function elasticStretchFor(f){
+  var best=null;
+  for(var i=0;i<projectiles.length;i++){
+    var p=projectiles[i];
+    if(p.custom==="elastic"&&p.owner===f&&(!best||p.len>best.len))
+      best={len:p.len,kind:p.elasticKind};
+  }
+  if(best)return best;
+  /* convidado: a entidade vem do snapshot (dono = índice do lutador) */
+  if(typeof online!=="undefined"&&online.guestProj){
+    var idx=arena.active?AF.indexOf(f):F.indexOf(f);
+    for(var gid in online.guestProj){
+      var gp=online.guestProj[gid];
+      if(gp.visual==="elasticArm"&&gp.owner===idx&&(!best||gp.len>best.len))
+        best={len:gp.len,kind:gp.elasticKind||"power"};
+    }
+  }
+  return best;
+}
+function applyElasticStretch(f){
+  var m=f.model;
+  setArmStretch(m.armL,1);setArmStretch(m.armR,1);
+  setLegStretch(m.legL,1);setLegStretch(m.legR,1);
+  var st=elasticStretchFor(f);
+  if(!st)return;
+  /* O corpo fica virado 0,30 rad para a câmera (root.rotation.y); num
+     braço/perna de vários metros isso jogaria a ponta para a frente da
+     tela, longe do rival. Compensa o giro no tronco/quadril para o
+     membro esticado apontar reto para o adversário, na horizontal. */
+  if(st.kind==="kick"){
+    var leg=m.legL,legNormal=leg.thLen+leg.shLen;
+    var legWant=.35+st.len;   /* pé na ponta do alcance do golpe */
+    setLegStretch(leg,Math.max(1,legWant/legNormal));
+    m.hips.rotation.y=.30;m.torso.rotation.y=0;
+    leg.hip.rotation.z=1.55;leg.hip.rotation.x=0;
+    leg.knee.rotation.z=0;
+    leg.foot.rotation.z=-1.20;
+  }else{
+    var arm=m.armL,armNormal=arm.upLen+arm.foLen;
+    var armWant=.30+st.len;   /* punho na ponta do alcance do golpe */
+    setArmStretch(arm,Math.max(1,armWant/armNormal));
+    m.torso.rotation.y=.30-m.hips.rotation.y;
+    m.torso.rotation.z=-.16;
+    arm.sh.rotation.z=1.72;arm.sh.rotation.x=0;
+    arm.el.rotation.z=0;
+  }
+}
 function applyPose(f,dt){
   var m=f.model;
   if(!f.pose)f.pose=idlePose();
@@ -9520,7 +9745,29 @@ function applyPose(f,dt){
     }
   }
   var p=f.pose;
-  m.root.position.set(f.x,f.y,0);
+  /* Pedro ao lado da porta: durante a sequência ele fica no plano da
+     lateral do carro (z da porta), senão o corpo some atrás do carro.
+     Vale no anfitrião (entidade local) e no convidado (carro do
+     snapshot); volta ao plano normal quando o carro parte. */
+  var carZTarget=0;
+  if(f.skin.id==="pedro-garrafa"){
+    for(var czi=0;czi<projectiles.length;czi++){
+      var cp=projectiles[czi];
+      if(cp.custom==="pedroCar"&&cp.owner===f&&cp.seqPhase!=="drive"&&
+         Math.abs(f.x-cp.group.position.x)<1.7)carZTarget=.58;
+    }
+    if(!carZTarget&&typeof online!=="undefined"&&online.guestProj){
+      var cidx=arena.active?AF.indexOf(f):F.indexOf(f);
+      for(var czg in online.guestProj){
+        var cgp=online.guestProj[czg];
+        if(cgp.visual==="car"&&cgp.owner===cidx&&(cgp.doorLen||0)<1&&
+           Math.abs(f.x-cgp.group.position.x)<1.7)carZTarget=.58;
+      }
+    }
+  }
+  f._carZ=lerp(f._carZ||0,carZTarget,1-Math.exp(-8*Math.max(dt,.001)));
+  if(Math.abs(f._carZ-carZTarget)<.002)f._carZ=carZTarget;
+  m.root.position.set(f.x,f.y,f._carZ);
   m.root.rotation.y=f.facing>0?-.30:Math.PI+.30;
   m.inner.rotation.z=p.fall;
   m.inner.position.y=p.fall>0.05?Math.sin(Math.min(1,p.fall/1.48)*Math.PI)*.06:0;
@@ -9536,6 +9783,7 @@ function applyPose(f,dt){
   m.legL.foot.rotation.z=-(p.hipLz+p.kneeLz)*.8;
   m.legR.hip.rotation.z=p.hipRz;m.legR.knee.rotation.z=p.kneeRz;
   m.legR.foot.rotation.z=-(p.hipRz+p.kneeRz)*.8;
+  applyElasticStretch(f);
   /* brilho de impacto / corpo incendiado */
   var flash=f.flashT>0?.5:0,ig=f.ignitedT>0;
   for(var i=0;i<f.mats.length;i++){
@@ -12363,8 +12611,31 @@ function applyGuestSnapshot(dt){
     gp.tx=p.x+p.vx*age;gp.ty=p.y+(p.vy||0)*age;gp.vx=p.vx;
     if(p.dir&&["bird","car","bull","bookBird","deskSet","fish","bullet","fireBullet"].indexOf(p.visual)>=0)
       gp.group.scale.x=p.dir;
-    if(p.dir&&["elasticArm","hairGrab","rope"].indexOf(p.visual)>=0)
+    if(p.dir&&["hairGrab","rope"].indexOf(p.visual)>=0)
       gp.group.scale.x=p.dir*Math.max(.2,p.len||.4);
+    if(p.visual==="elasticArm"){
+      /* sem membro novo no convidado: o braço/perna do Warlen estica
+         em applyElasticStretch a partir destes dados do snapshot */
+      gp.group.visible=false;
+      gp.owner=p.owner;gp.len=p.len||.25;
+      gp.elasticKind=p.kind==="common"?"power":
+        ((p.vy||0)>=1.5?"kick":((p.vy||0)>=.5?"punch":
+          (gp.elasticKind||(((arena.active?AF[p.owner]:F[p.owner])||{}).action==="kick"?"kick":"punch"))));
+    }
+    if(p.visual==="car"){
+      /* porta do carro do Pedro no convidado: p.len traz o estado
+         (0 fechada, 0..1 quebrando/voando, 1 quebrada) */
+      var gdoor=gp.group.userData.door;
+      if(gdoor){
+        var dk=p.len||0;gp.doorLen=dk;
+        if(dk>=1)gdoor.visible=false;
+        else if(dk>0){gdoor.visible=true;
+          gdoor.rotation.y=-dk*2.6;gdoor.rotation.z=dk*1.8;
+          gdoor.position.set(.05+dk*1.6,.55+dk*1.1-dk*dk*1.3,.49+dk*.85);}
+        else{gdoor.visible=true;gdoor.rotation.set(0,0,0);
+          gdoor.position.set(.05,.55,.49);}
+      }
+    }
   });
   for(var gid in online.guestProj){
     var g=online.guestProj[gid];
@@ -12389,7 +12660,7 @@ function applyGuestSnapshot(dt){
     if(g.visual==="car"&&g.group.userData.wheels)
       g.group.userData.wheels.forEach(function(w){w.rotation.z-=g.vx*dt*2.6;});
     var gcols=projectileParticles(g.visual);
-    for(var t=0;t<3;t++)
+    for(var t=0;t<(g.visual==="elasticArm"?0:3);t++)
       spawnP(g.group.position.x+rand(-.12,.12),g.group.position.y+rand(-.12,.12),rand(-.1,.18),
         -g.vx*.14+rand(-.3,.3),rand(-.2,.7),rand(-.2,.2),rand(.3,.6),
         gcols[t],g.visual==="fire"?-1.4:2.0);
@@ -13212,8 +13483,31 @@ function aoApplySnapshot(dt){
     gp.tx=p.x+p.vx*age;gp.ty=p.y+(p.vy||0)*age;gp.vx=p.vx;
     if(p.dir&&["bird","car","bull","bookBird","deskSet","fish","bullet","fireBullet"].indexOf(p.visual)>=0)
       gp.group.scale.x=p.dir;
-    if(p.dir&&["elasticArm","hairGrab","rope"].indexOf(p.visual)>=0)
+    if(p.dir&&["hairGrab","rope"].indexOf(p.visual)>=0)
       gp.group.scale.x=p.dir*Math.max(.2,p.len||.4);
+    if(p.visual==="elasticArm"){
+      /* sem membro novo no convidado: o braço/perna do Warlen estica
+         em applyElasticStretch a partir destes dados do snapshot */
+      gp.group.visible=false;
+      gp.owner=p.owner;gp.len=p.len||.25;
+      gp.elasticKind=p.kind==="common"?"power":
+        ((p.vy||0)>=1.5?"kick":((p.vy||0)>=.5?"punch":
+          (gp.elasticKind||(((arena.active?AF[p.owner]:F[p.owner])||{}).action==="kick"?"kick":"punch"))));
+    }
+    if(p.visual==="car"){
+      /* porta do carro do Pedro no convidado: p.len traz o estado
+         (0 fechada, 0..1 quebrando/voando, 1 quebrada) */
+      var gdoor=gp.group.userData.door;
+      if(gdoor){
+        var dk=p.len||0;gp.doorLen=dk;
+        if(dk>=1)gdoor.visible=false;
+        else if(dk>0){gdoor.visible=true;
+          gdoor.rotation.y=-dk*2.6;gdoor.rotation.z=dk*1.8;
+          gdoor.position.set(.05+dk*1.6,.55+dk*1.1-dk*dk*1.3,.49+dk*.85);}
+        else{gdoor.visible=true;gdoor.rotation.set(0,0,0);
+          gdoor.position.set(.05,.55,.49);}
+      }
+    }
   });
   for(var gid in online.guestProj){
     var g=online.guestProj[gid];
@@ -13238,7 +13532,7 @@ function aoApplySnapshot(dt){
     if(g.visual==="car"&&g.group.userData.wheels)
       g.group.userData.wheels.forEach(function(w){w.rotation.z-=g.vx*dt*2.6;});
     var gcols=projectileParticles(g.visual);
-    for(var t=0;t<2;t++)
+    for(var t=0;t<(g.visual==="elasticArm"?0:2);t++)
       spawnP(g.group.position.x+rand(-.12,.12),g.group.position.y+rand(-.12,.12),rand(-.1,.18),
         -g.vx*.14+rand(-.3,.3),rand(-.2,.7),rand(-.2,.2),rand(.3,.6),
         gcols[t],g.visual==="fire"?-1.4:2);
@@ -14523,7 +14817,7 @@ window.RLAP_FIGHT_DEBUG={
     seq:online.mapSeq,applied:online.mapSeqApplied,effective:effectiveMapId()};},
   plazaAnim:plazaAnim,churchAnim:churchAnim,antarcticaAnim:antarcticaAnim,
   amazonAnim:amazonAnim,goiasAnim:goiasAnim,ambient:ambient,
-  updateStatusVisuals:updateStatusVisuals,
+  updateStatusVisuals:updateStatusVisuals,applyPose:applyPose,
   arena:arena,AF:AF,
   arenaStartMatch:arenaStartMatch,arenaBuildParticipants:arenaBuildParticipants,
   arenaRenderLobby:arenaRenderLobby,arenaStartSelection:arenaStartSelection,
@@ -14550,7 +14844,7 @@ window.RLAP_FIGHT_DEBUG={
   aoRequestLobbyReturn:function(){return aoRequestLobbyReturn();},
   net:{protocol:NET_PROTOCOL,snapshotHz:NET_SNAPSHOT_HZ,iceServers:NET_ICE_SERVERS,
     encodeFighter:netEncodeFighter,decodeFighter:netDecodeFighter,
-    encodeProjectile:netEncodeProjectile,pack:netPack,tick:netTick,
+    encodeProjectile:netEncodeProjectile,decodeProjectile:netDecodeProjectile,pack:netPack,tick:netTick,
     aoHostData:aoHostData,aoGuestData:aoGuestData,
     aoGuestDisconnected:aoGuestDisconnected,
     aoFinalizeGuestDrop:aoFinalizeGuestDrop,
