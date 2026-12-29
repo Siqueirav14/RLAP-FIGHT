@@ -5114,7 +5114,7 @@ function makeFighter(charKey){
     crouching:false,lowStrike:false,
     levitateT:0,levitateSrc:null,levitateFromY:0,levitateToY:0,crushFxT:0,
     elasticT:0,elasticKind:null,deskT:0,deskEnt:null,fichaCD:0,speechT:0,ovenT:0,ovenEnt:null,ropeCD:0,
-    rodT:0,rodCD:0,guardBreakT:0,psyGlassesT:0,psyLevT:0,psySrc:null,psyFromY:0,psyToY:0,
+    rodT:0,rodCD:0,rodSlamming:0,guardBreakT:0,psyGlassesT:0,psyLevT:0,psySrc:null,psyFromY:0,psyToY:0,
     psyBirdT:0,fishSlamT:0,fishSlamSrc:null,fishSlamHits:0,fishSlamY:0,hairHoldT:0,
     ovenPullT:0,ovenPullSrc:null,ovenPullX:0,ovenPullY:0,profXT:0,profXSrc:null,profXY:0,
     headbuttSlideLeft:0,headbuttSlideDir:1,headbuttHitSet:[],
@@ -5331,7 +5331,7 @@ var NET_STATUS_FIELDS=["slowT","burnT","frozenT","ignitedT","handsT","handsCD",
   "powerCD","doubleJumpT","superJumpT","levitateT","crushFxT",
   "elasticT","deskT","ovenT","rodT","guardBreakT","psyGlassesT","psyLevT",
   "fishSlamT","hairHoldT","ovenPullT","profXT","speechT","fichaCD","ropeCD","rodCD",
-  "headbuttSlideLeft"];
+  "headbuttSlideLeft","rodSlamming"];
 function netQ(v,scale){return Math.round((v||0)*scale);}
 function netEncodeFighter(f,extra){
   var flags=(f.facing>=0?1:0)|(f.blocking?2:0)|(f.ko?4:0)|
@@ -5569,7 +5569,7 @@ function resetFighterState(f){
   f.crouching=false;f.lowStrike=false;
   f.levitateT=0;f.levitateSrc=null;f.levitateFromY=0;f.levitateToY=0;f.crushFxT=0;
   f.elasticT=0;f.elasticKind=null;f.deskT=0;f.deskEnt=null;f.fichaCD=0;f.speechT=0;f.ovenT=0;f.ovenEnt=null;f.ropeCD=0;
-  f.rodT=0;f.rodCD=0;f.guardBreakT=0;f.psyGlassesT=0;f.psyLevT=0;f.psySrc=null;f.psyBirdT=0;
+  f.rodT=0;f.rodCD=0;f.rodSlamming=0;f.guardBreakT=0;f.psyGlassesT=0;f.psyLevT=0;f.psySrc=null;f.psyBirdT=0;
   f.fishSlamT=0;f.fishSlamSrc=null;f.fishSlamHits=0;f.hairHoldT=0;
   f.ovenPullT=0;f.ovenPullSrc=null;f.ovenPullHit=false;f.profXT=0;f.profXSrc=null;f.profXHit=false;
   f.headbuttSlideLeft=0;f.headbuttSlideDir=1;f.headbuttHitSet=[];
@@ -5943,7 +5943,7 @@ function tickStatuses(f,dt){
   if(f.ovenT>0){f.ovenT=Math.max(0,f.ovenT-dt);
     if(f.ovenT<=0){f.ovenEnt=null;dmgNumber(f.x,f.y+f.char.cfg.height+.25,"O FORNO SUMIU!","#ffb03a");}}
   if(f.ropeCD>0)f.ropeCD=Math.max(0,f.ropeCD-dt);
-  if(f.rodT>0){f.rodT=Math.max(0,f.rodT-dt);
+  if(f.rodT>0&&!f.rodSlamming){f.rodT=Math.max(0,f.rodT-dt);
     if(f.rodT<=0)dmgNumber(f.x,f.y+f.char.cfg.height+.25,"A PESCARIA ACABOU","#9fe4ff");}
   if(f.rodCD>0)f.rodCD=Math.max(0,f.rodCD-dt);
   if(f.guardBreakT>0)f.guardBreakT=Math.max(0,f.guardBreakT-dt);
@@ -6845,7 +6845,18 @@ function spawnPedroCar(owner){
   p.custom="pedroCar";p.phaseT=0;p.groundY=gy;
   return p;
 }
+function endRodSpecial(f){
+  /* encerra a pescaria: vara some e o poder volta a ser o peixe */
+  if(!f)return;
+  var was=f.rodT>0||f.rodSlamming>0;
+  f.rodT=0;f.rodCD=0;f.rodSlamming=0;
+  if(was)dmgNumber(f.x,f.y+f.char.cfg.height+.25,"A PESCARIA ACABOU","#9fe4ff");
+}
 function startFishSlam(src,target){
+  /* fisgou: os 6s eram só até acertar — agora são as 3 batidas e encerra */
+  src.rodSlamming=1;
+  src.rodT=Math.max(src.rodT,2.1);   /* vara na mão durante as batidas */
+  src.rodCD=Math.max(src.rodCD,2.1);
   target.fishSlamT=2.1;target.fishSlamSrc=src;target.fishSlamHits=0;
   target.fishSlamY=fighterGroundY(target);
   target.action=null;target.stun=0;target.blocking=false;target.crouching=false;
@@ -6928,6 +6939,7 @@ function updateCustomEntity(p,dt){
     return hitF||g.position.y<-.3;
   }
   if(p.custom==="hook"){
+    if(owner.rodSlamming)return true;   /* já fisgou: nenhum outro anzol vale */
     p.vy-=7.5*dt;g.position.x+=p.vx*dt;g.position.y+=p.vy*dt;
     g.rotation.z+=dt*3.2*p.dir;
     var hitH=false;
@@ -7241,7 +7253,7 @@ function powerCooldown(f){
 function canUsePower(f){
   if(f.deskT>0)return f.fichaCD<=0;
   if(f.ovenT>0)return f.ropeCD<=0;
-  if(f.rodT>0)return f.rodCD<=0;
+  if(f.rodT>0)return !f.rodSlamming&&f.rodCD<=0;
   if(f.skin.id==="victor-rhema")return f.handsCD<=0;
   if(f.skin.id==="ludmilla-lud")return f.shieldCD<=0;
   if(f.skin.id==="marcelo-marcelao")return f.metalArmsCD<=0;
@@ -7301,7 +7313,7 @@ function tryAction(f,type){
       SFX.chain();return;
     }
     if(f.rodT>0){
-      if(f.rodCD>0)return;
+      if(f.rodSlamming||f.rodCD>0)return;   /* fisgou: sem lançar outro anzol */
       f.action="hookCast";f.actionT=0;f.hitDone=false;f.rodCD=.95;
       SFX.wind();return;
     }
@@ -7660,7 +7672,7 @@ function updateAction(f,dt){
       var hTarget=enemiesFront(f,8.2)[0]||null;
       spawnHairGrab(f,hTarget);
     }else if(f.action==="rodCast"){
-      f.rodT=6;f.rodCD=.15;
+      f.rodT=6;f.rodCD=.15;f.rodSlamming=0;
       dmgNumber(f.x,f.y+f.char.cfg.height+.3,"USE O PODER: LANCE O ANZOL!","#9fe4ff");
     }else if(f.action==="power"){
       if(f.skin.id==="lucas-basico"){
@@ -8231,7 +8243,7 @@ function aiIntent(f,opp,dt){
     if(f.ropeCD<=0&&!f.action&&Math.random()<.85)it.power=true;
     return it;
   }
-  if(f.rodT>0){
+  if(f.rodT>0&&!f.rodSlamming){
     it.move=dist>5.0?dir:(dist<2.1?-dir:0);
     if(f.rodCD<=0&&!f.action&&dist>=2.1&&dist<=5.4)it.power=true;
     return it;
@@ -8577,9 +8589,11 @@ function updateFighter(f,opp,intent,dt){
       dmgNumber(f.x,fsGround+f.char.cfg.height+.3,"BATIDA "+f.fishSlamHits+" DE 3!","#9fe4ff");
       applyDamage(f.fishSlamSrc,f,MAX_HP*.10,{isSpecial:true,unblockable:true,noKnock:true,
         heavy:true,stun:.4,color:0x37c8e8,colorCss:"#9fe4ff"});
+      if(f.fishSlamHits>=3)endRodSpecial(f.fishSlamSrc);   /* 3 hits e encerra ali */
     }
     f.fishSlamT-=dt;
-    if(f.fishSlamT<=0){f.fishSlamT=0;f.fishSlamSrc=null;f.y=fsGround;f.vy=0;f.doubleJumpUsed=false;}
+    if(f.fishSlamT<=0){endRodSpecial(f.fishSlamSrc);
+      f.fishSlamT=0;f.fishSlamSrc=null;f.y=fsGround;f.vy=0;f.doubleJumpUsed=false;}
     return;
   }
   if(f.profXT>0){
@@ -9603,7 +9617,7 @@ function chipsHTML(f,opp){
   if(f.elasticT>0)h+='<span class="chip status">HOMEM ELÁSTICO '+fmtT(f.elasticT)+' · GOLPES INDEFENSÁVEIS</span>';
   if(f.deskT>0)h+='<span class="chip status">INSCRIÇÕES ABERTAS '+fmtT(f.deskT)+' · PODER = RAJADA DE FICHAS</span>';
   if(f.ovenT>0)h+='<span class="chip ignite">FORNO A 1000° '+fmtT(f.ovenT)+' · PODER = CORDA</span>';
-  if(f.rodT>0)h+='<span class="chip water">PESCARIA '+fmtT(f.rodT)+' · PODER = LANÇAR ANZOL</span>';
+  if(f.rodT>0)h+='<span class="chip water">'+(f.rodSlamming?'PESCARIA · FISGADO!':'PESCARIA '+fmtT(f.rodT)+' · PODER = LANÇAR ANZOL')+'</span>';
   if(f.guardBreakT>0)h+='<span class="chip invert">SEM DEFESA '+fmtT(f.guardBreakT)+'</span>';
   if(f.psyLevT>0)h+='<span class="chip status">LEVITANDO '+fmtT(f.psyLevT)+' · PÁSSAROS-LIVRO!</span>';
   if(f.fishSlamT>0)h+='<span class="chip water">FISGADO! BATIDA '+(f.fishSlamHits+1)+' DE 3</span>';
@@ -10070,6 +10084,8 @@ function arenaEliminate(f,attacker,reason){
   f.shieldT=0;f.reflectT=0;f.electricT=0;f.phoenixT=0;f.phoenixFallArmed=false;
   f.waterSuspendT=0;f.waterSuspendY=0;f.frozenT=0;f.paralyzedT=0;f.rootedT=0;
   f.crouching=false;f.lowStrike=false;f.levitateT=0;f.levitateSrc=null;
+  if(f.fishSlamSrc)endRodSpecial(f.fishSlamSrc);   /* fisgado caiu: pescaria encerra */
+  if(f.rodSlamming)endRodSpecial(f);
   f.handsT=0;f.kimonoT=0;f.metalArmsT=0;f.metalBodyT=0;f.visorT=0;f.invertT=0;
   f.model.iceShell.visible=false;
   SFX.ko();
@@ -12264,7 +12280,7 @@ function applyGuestSnapshot(dt){
     f.crouching=!!s.crouching;f.lowStrike=!!s.lowStrike;
     f.levitateT=Math.max(0,(s.levitateT||0)-age);f.crushFxT=Math.max(0,(s.crushFxT||0)-age);
     ["elasticT","deskT","ovenT","rodT","guardBreakT","psyGlassesT","psyLevT",
-     "fishSlamT","hairHoldT","ovenPullT","profXT","speechT","fichaCD","ropeCD","rodCD","headbuttSlideLeft"]
+     "fishSlamT","hairHoldT","ovenPullT","profXT","speechT","fichaCD","ropeCD","rodCD","headbuttSlideLeft","rodSlamming"]
      .forEach(function(k){f[k]=Math.max(0,(s[k]||0)-age);});
     f.burns=(s.burns||[]).map(function(b){
       return {rate:b.rate,t:Math.max(0,b.t-age),tick:0,ticksLeft:Math.ceil(Math.max(0,b.t-age)),tag:b.tag};
@@ -13155,7 +13171,7 @@ function aoApplySnapshot(dt){
     f.crouching=!!s.crouching;f.lowStrike=!!s.lowStrike;
     f.levitateT=Math.max(0,(s.levitateT||0)-age);f.crushFxT=Math.max(0,(s.crushFxT||0)-age);
     ["elasticT","deskT","ovenT","rodT","guardBreakT","psyGlassesT","psyLevT",
-     "fishSlamT","hairHoldT","ovenPullT","profXT","speechT","fichaCD","ropeCD","rodCD","headbuttSlideLeft"]
+     "fishSlamT","hairHoldT","ovenPullT","profXT","speechT","fichaCD","ropeCD","rodCD","headbuttSlideLeft","rodSlamming"]
      .forEach(function(k){f[k]=Math.max(0,(s[k]||0)-age);});
     f.burns=(s.burns||[]).map(function(b){
       return {rate:b.rate,t:Math.max(0,b.t-age),tick:0,
